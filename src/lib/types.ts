@@ -31,6 +31,8 @@ export interface Challenge {
   endedOn?: string
   attempt: number
   createdAt: number
+  /** Missed days the user acknowledged and moved on from, keyed by date. `extend` means a day was added to the end. */
+  misses?: Record<string, { extend: boolean }>
 }
 
 export type Source = 'manual' | 'apple' | 'fitbit'

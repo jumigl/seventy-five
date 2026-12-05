@@ -185,6 +185,11 @@ p {
   border-color: var(--miss);
   background: linear-gradient(to top right, transparent calc(50% - 1px), var(--miss) 50%, transparent calc(50% + 1px));
 }
+.punch button.excused {
+  border-color: var(--muted);
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--muted) 50%, transparent calc(50% + 1px));
+  opacity: 0.7;
+}
 .punch button.today {
   border-color: var(--lane);
   border-width: 2px;

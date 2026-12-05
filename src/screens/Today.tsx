@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AppData } from '../data'
 import { addDays, formatLong, formatShort } from '../lib/dates'
 import { db, updateDay } from '../lib/db'
 import { compressImage } from '../lib/files'
 import { ML_PER_OZ } from '../lib/presets'
 import {
+  acknowledgeMiss,
   challengeProgress,
   dayNumber,
   emptyDay,
@@ -12,6 +13,7 @@ import {
   inChallenge,
   recoveryLeft,
   taskStatus,
+  unacknowledgeMiss,
   type Progress,
 } from '../lib/logic'
 import type { Challenge, DayLog, TaskDef } from '../lib/types'
@@ -29,9 +31,20 @@ interface Props {
 export function Today({ data, date, setDate, onRestart, onNew }: Props) {
   const { ctx, todayKey, settings } = data
   const [open, setOpen] = useState<string | null>(null)
-  if (!ctx) return null
-  const c = ctx.challenge
-  const progress = challengeProgress(ctx, todayKey)
+  const c = ctx?.challenge
+  const progress = ctx ? challengeProgress(ctx, todayKey) : undefined
+
+  // A missed day that later gets fully logged is no longer a miss: drop the acknowledgement and any day it added.
+  const stale = progress?.cells.filter((x) => x.state === 'done' && c?.misses?.[x.date]).map((x) => x.date) ?? []
+  const staleKey = stale.join()
+  useEffect(() => {
+    if (!c || !staleKey) return
+    let next: Challenge = c
+    for (const d of staleKey.split(',')) next = { ...next, ...unacknowledgeMiss(next, d) }
+    db.challenges.update(c.id, { misses: next.misses, length: next.length })
+  }, [c, staleKey])
+
+  if (!ctx || !c || !progress) return null
   const n = dayNumber(c, date)
   const day = ctx.days.get(date) ?? emptyDay(date)
   const isFuture = date > todayKey
@@ -59,6 +72,7 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
       <p className="tiername">
         {c.name}
         {c.attempt > 1 && `, attempt ${c.attempt}`}
+        {progress.added > 0 && `, ${progress.added} ${progress.added === 1 ? 'day' : 'days'} added`}
       </p>
 
       <PunchCard progress={progress} selected={date} onPick={setDate} />
@@ -69,6 +83,7 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
         <p className="section muted">This day hasn't started yet.</p>
       ) : (
         <>
+          <MissedDayNote c={c} date={date} n={n} state={progress.cells[n - 1]?.state} />
           <p className="section" style={{ marginTop: 'var(--s5)' }}>
             <strong>
               {doneCount} of {c.tasks.length}
@@ -120,7 +135,7 @@ function PunchCard({ progress, selected, onPick }: { progress: Progress; selecte
             className={`${cell.state}${cell.date === selected ? ' selected' : ''}`}
             disabled={cell.state === 'future'}
             onClick={() => onPick(cell.date)}
-            aria-label={`Day ${cell.n}, ${formatShort(cell.date)}: ${cell.state === 'done' ? 'complete' : cell.state === 'missed' ? 'missed' : cell.state === 'today' ? 'in progress' : 'upcoming'}`}
+            aria-label={`Day ${cell.n}, ${formatShort(cell.date)}: ${cell.state === 'done' ? 'complete' : cell.state === 'missed' ? 'missed' : cell.state === 'excused' ? 'missed, moved on' : cell.state === 'today' ? 'in progress' : 'upcoming'}`}
           >
             {cell.state === 'today' && <span className="fill" style={{ height: `${cell.progress * 100}%` }} />}
           </button>
@@ -155,30 +170,89 @@ function Banners({
   if (progress.finished)
     return (
       <div className="banner">
-        <h2>{c.length} of {c.length}. You finished {c.name}.</h2>
+        <h2>You finished {c.name}.</h2>
+        <p>
+          {progress.completed} of {c.length} days complete.
+        </p>
         <button className="btn" onClick={() => onNew(true)}>Start a new challenge</button>
       </div>
     )
-  if (c.resetOnMiss && progress.firstMiss)
+  if (progress.firstMiss) {
+    const m = progress.firstMiss
+    const more = progress.unacked - 1
     return (
       <div className="banner alert">
-        <h2>Day {progress.firstMiss.n} wasn't completed</h2>
+        <h2>Day {m.n} was missed</h2>
         <p>
-          {c.name} restarts at Day 1 after a missed day. If you did everything and just didn't log it, fix Day{' '}
-          {progress.firstMiss.n} first.
+          {c.resetOnMiss ? `${c.name} normally restarts at Day 1, but you can also move on` : 'You can move on'}, with or without
+          adding a day to the end. If you did everything and just didn't log it, fix Day {m.n} instead.
+          {more > 0 && ` ${more} more missed ${more === 1 ? 'day comes' : 'days come'} after this one.`}
         </p>
+        <MissActions c={c} date={m.date} n={m.n} />
         <div className="row">
-          <button className="btn" onClick={() => onRestart(c, progress.firstMiss!.date)}>Restart at Day 1 today</button>
-          <button className="btn ghost" onClick={() => setDate(progress.firstMiss!.date)}>Fix Day {progress.firstMiss.n}</button>
+          <button className="btn ghost" onClick={() => setDate(m.date)}>Fix Day {m.n}</button>
+          {c.resetOnMiss && (
+            <button className="btn ghost" onClick={() => onRestart(c, m.date)}>Restart at Day 1</button>
+          )}
         </div>
       </div>
     )
+  }
   if (ended)
     return (
       <div className="banner">
         <h2>Your {c.length} days are up</h2>
         <p>You completed {progress.completed} of {c.length} days.</p>
         <button className="btn" onClick={() => onNew(false)}>Start a new challenge</button>
+      </div>
+    )
+  return null
+}
+
+/** "Add a day and move on" / "Move on" for one missed day. */
+function MissActions({ c, date, n }: { c: Challenge; date: string; n: number }) {
+  const toast = useToast()
+  const ack = async (extend: boolean) => {
+    await db.challenges.update(c.id, acknowledgeMiss(c, date, extend))
+    toast(extend ? `Moved on from Day ${n}. Added Day ${c.length + 1}.` : `Moved on from Day ${n}.`)
+  }
+  return (
+    <div className="row">
+      <button className="btn" onClick={() => ack(true)}>Add a day and move on</button>
+      <button className="btn ghost" onClick={() => ack(false)}>Move on</button>
+    </div>
+  )
+}
+
+/** Shown when viewing a past day that was missed: either the choices, or what was chosen with an undo. */
+function MissedDayNote({ c, date, n, state }: { c: Challenge; date: string; n: number; state?: string }) {
+  const toast = useToast()
+  if (state === 'excused') {
+    const extended = c.misses?.[date]?.extend
+    return (
+      <div className="banner">
+        <p>
+          You moved on from Day {n}
+          {extended ? ' and added a day to the end.' : '.'} If you finish logging it, it counts as complete
+          {extended ? ' and the extra day comes off' : ''}.
+        </p>
+        <button
+          className="btn ghost"
+          onClick={async () => {
+            await db.challenges.update(c.id, unacknowledgeMiss(c, date))
+            toast(extended ? 'Undone. The extra day was removed.' : 'Undone.')
+          }}
+        >
+          Undo
+        </button>
+      </div>
+    )
+  }
+  if (state === 'missed')
+    return (
+      <div className="banner alert">
+        <p>Day {n} was missed. Log anything you did below, or move on.</p>
+        <MissActions c={c} date={date} n={n} />
       </div>
     )
   return null

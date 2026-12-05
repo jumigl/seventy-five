@@ -108,7 +108,8 @@ export function dayProgress(date: string, ctx: Ctx): number {
   return tasks.filter((t) => taskStatus(t, date, ctx).done).length / tasks.length
 }
 
-export type Cell = 'done' | 'missed' | 'today' | 'future'
+/** `excused` is a missed day the user acknowledged and moved on from. */
+export type Cell = 'done' | 'missed' | 'excused' | 'today' | 'future'
 
 export interface Progress {
   /** Day number for `todayKey`, clamped to the challenge. */
@@ -117,8 +118,13 @@ export interface Progress {
   completed: number
   streak: number
   longest: number
-  /** First fully missed past day — for reset-on-miss challenges, this ends the attempt. */
+  /** First missed past day not yet acknowledged — for reset-on-miss challenges, this ends the attempt. */
   firstMiss?: { date: string; n: number }
+  /** How many missed days still need acknowledging. */
+  unacked: number
+  /** Acknowledged misses, and how many of those added a day to the end. */
+  excused: number
+  added: number
   finished: boolean
 }
 
@@ -129,6 +135,8 @@ export function challengeProgress(ctx: Ctx, todayKey: string): Progress {
   let run = 0
   let longest = 0
   let firstMiss: Progress['firstMiss']
+  let unacked = 0
+  let excused = 0
   for (let n = 1; n <= c.length; n++) {
     const date = addDays(c.startDate, n - 1)
     const isPast = date < todayKey
@@ -136,7 +144,7 @@ export function challengeProgress(ctx: Ctx, todayKey: string): Progress {
     const progress = date <= todayKey ? dayProgress(date, ctx) : 0
     let state: Cell
     if (complete) state = 'done'
-    else if (isPast) state = 'missed'
+    else if (isPast) state = c.misses?.[date] ? 'excused' : 'missed'
     else if (date === todayKey) state = 'today'
     else state = 'future'
     if (complete) {
@@ -145,7 +153,11 @@ export function challengeProgress(ctx: Ctx, todayKey: string): Progress {
       longest = Math.max(longest, run)
     } else if (isPast) {
       run = 0
-      firstMiss ??= { date, n }
+      if (state === 'excused') excused++
+      else {
+        unacked++
+        firstMiss ??= { date, n }
+      }
     }
     cells.push({ date, n, state, progress })
   }
@@ -166,7 +178,11 @@ export function challengeProgress(ctx: Ctx, todayKey: string): Progress {
     streak,
     longest,
     firstMiss,
-    finished: completed === c.length,
+    unacked,
+    excused,
+    added: Object.values(c.misses ?? {}).filter((m) => m.extend).length,
+    // Done once every day is either complete or an acknowledged miss.
+    finished: cells.every((x) => x.state === 'done' || x.state === 'excused'),
   }
 }
 
@@ -241,4 +257,17 @@ export function challengeStats(ctx: Ctx, todayKey: string): Stats {
 export function fmtVolume(ml: number, units: 'oz' | 'ml'): string {
   if (units === 'ml') return ml >= 1000 ? `${(ml / 1000).toFixed(ml % 1000 ? 1 : 0)} L` : `${Math.round(ml)} ml`
   return `${Math.round(ml / 29.5735)} oz`
+}
+
+/** Acknowledge a missed day, optionally adding a day to the end of the challenge. */
+export function acknowledgeMiss(c: Challenge, date: string, extend: boolean): Pick<Challenge, 'misses' | 'length'> {
+  const prev = c.misses?.[date]
+  const delta = (extend ? 1 : 0) - (prev?.extend ? 1 : 0)
+  return { misses: { ...c.misses, [date]: { extend } }, length: c.length + delta }
+}
+
+/** Undo an acknowledgement, removing the added day if there was one. */
+export function unacknowledgeMiss(c: Challenge, date: string): Pick<Challenge, 'misses' | 'length'> {
+  const { [date]: prev, ...rest } = c.misses ?? {}
+  return { misses: rest, length: c.length - (prev?.extend ? 1 : 0) }
 }

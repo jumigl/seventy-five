@@ -78,7 +78,19 @@ function Shell() {
     const t = today()
     await db.transaction('rw', db.challenges, async () => {
       await db.challenges.update(c.id, { status: 'failed', endedOn: failedOn ?? t })
-      await db.challenges.add({ ...c, id: crypto.randomUUID(), startDate: t, attempt: c.attempt + 1, createdAt: Date.now(), status: 'active', endedOn: undefined })
+      // A fresh attempt drops acknowledged misses and any days they added.
+      const added = Object.values(c.misses ?? {}).filter((m) => m.extend).length
+      await db.challenges.add({
+        ...c,
+        id: crypto.randomUUID(),
+        startDate: t,
+        length: c.length - added,
+        misses: undefined,
+        attempt: c.attempt + 1,
+        createdAt: Date.now(),
+        status: 'active',
+        endedOn: undefined,
+      })
     })
     setDate(t)
     toast(`Back to Day 1. Attempt ${c.attempt + 1}.`)

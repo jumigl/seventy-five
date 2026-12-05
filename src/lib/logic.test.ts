@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, diffDays } from './dates'
-import { challengeProgress, challengeStats, emptyDay, recoveryLeft, taskStatus, workoutSlots, type Ctx } from './logic'
+import { acknowledgeMiss, challengeProgress, challengeStats, emptyDay, unacknowledgeMiss, recoveryLeft, taskStatus, workoutSlots, type Ctx } from './logic'
 import { GALLON_ML, presetFor } from './presets'
 import type { Challenge, DayLog, Tier } from './types'
 
@@ -135,5 +135,51 @@ describe('stats', () => {
     expect(s.books).toEqual(['Atomic Habits'])
     expect(s.taskRates.find((r) => r.task.kind === 'reading')!.hits).toBe(1)
     expect(s.series).toHaveLength(3)
+  })
+})
+
+describe('acknowledging missed days', () => {
+  const hard = () => challenge('hard', { length: 4 })
+  const perfect = (i: number) => perfectHard(addDays(START, i))
+
+  it('turns a miss into an excused day and clears the restart prompt', () => {
+    const c = hard()
+    const days = [perfect(0), perfect(2)]
+    const photos = days.map((d) => d.date)
+    expect(challengeProgress(ctxOf(c, days, photos), addDays(START, 3)).firstMiss?.n).toBe(2)
+
+    const acked = { ...c, ...acknowledgeMiss(c, addDays(START, 1), false) }
+    const p = challengeProgress(ctxOf(acked, days, photos), addDays(START, 3))
+    expect(p.firstMiss).toBeUndefined()
+    expect(p.cells[1].state).toBe('excused')
+    expect(p.unacked).toBe(0)
+    expect(p.excused).toBe(1)
+    expect(p.completed).toBe(2)
+    expect(p.streak).toBe(1) // an excused miss still breaks the streak
+    expect(acked.length).toBe(4)
+  })
+
+  it('adds a day to the end, and undo removes it', () => {
+    const c = hard()
+    const extended = { ...c, ...acknowledgeMiss(c, addDays(START, 1), true) }
+    expect(extended.length).toBe(5)
+    expect(challengeProgress(ctxOf(extended, []), START).added).toBe(1)
+
+    // Switching the same day to "no extra day" removes it again rather than double-counting.
+    const switched = { ...extended, ...acknowledgeMiss(extended, addDays(START, 1), false) }
+    expect(switched.length).toBe(4)
+
+    const undone = { ...extended, ...unacknowledgeMiss(extended, addDays(START, 1)) }
+    expect(undone.length).toBe(4)
+    expect(undone.misses).toEqual({})
+  })
+
+  it('finishes once every day is complete or excused', () => {
+    const c = hard()
+    const acked = { ...c, ...acknowledgeMiss(c, addDays(START, 1), true) } // now 5 days
+    const days = [0, 2, 3, 4].map(perfect)
+    const p = challengeProgress(ctxOf(acked, days, days.map((d) => d.date)), addDays(START, 4))
+    expect(p.finished).toBe(true)
+    expect(p.completed).toBe(4)
   })
 })
