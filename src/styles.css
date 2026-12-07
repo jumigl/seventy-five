@@ -150,6 +150,8 @@ p {
 .daynum .big {
   font: 800 112px/0.85 var(--display);
   letter-spacing: -0.02em;
+  /* The tight line-height clips the descender of the y in "Day"; reserve room for it. */
+  padding-bottom: 0.14em;
 }
 .daynum .of {
   font: 600 28px/1 var(--display);
@@ -743,19 +745,6 @@ dialog.sheet[open] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--s2);
-}
-.steps {
-  margin: 0;
-  padding-left: 1.3em;
-}
-.steps li + li {
-  margin-top: var(--s2);
-}
-code {
-  font-size: 15px;
-  background: var(--surface);
-  padding: 1px 5px;
-  border-radius: 5px;
 }
 .sr-only {
   position: absolute;

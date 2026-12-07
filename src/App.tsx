@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { Icon, ToastProvider, useToast } from './components/ui'
 import { useAppData } from './data'
 import { today } from './lib/dates'
-import { db, saveSettings } from './lib/db'
-import { encodeConnection, fitbitExchange } from './lib/health'
+import { db } from './lib/db'
 import { inChallenge } from './lib/logic'
 import type { Challenge } from './lib/types'
 import { Lift } from './screens/Lift'
@@ -27,7 +26,7 @@ const readTab = (): Tab => {
   return TABS.some((t) => t.id === h) ? h : 'today'
 }
 
-export const isStandalone = () =>
+const isStandalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 export default function App() {
@@ -44,7 +43,6 @@ function Shell() {
   const [tab, setTab] = useState<Tab>(readTab)
   const [date, setDate] = useState(today)
   const [editing, setEditing] = useState(false)
-  const callback = useFitbitCallback()
 
   useEffect(() => {
     const on = () => {
@@ -65,7 +63,6 @@ function Shell() {
   // Keep the viewed date inside the active challenge.
   const viewDate = data.active && inChallenge(data.active, date) ? date : data.active && date < data.active.startDate ? data.active.startDate : date
 
-  if (callback) return <main className="app">{callback}</main>
   if (!data.ready) return null
 
   const startChallenge = async (c: Challenge) => {
@@ -179,76 +176,4 @@ function InstallHint() {
       </button>
     </div>
   )
-}
-
-// The authorization code is single-use, so guard against React StrictMode running the effect twice.
-let exchangeStarted = false
-
-/** Handles the redirect back from Fitbit sign-in (?code=…&state=…). */
-function useFitbitCallback() {
-  const params = new URLSearchParams(location.search)
-  const code = params.get('code')
-  const state = params.get('state')
-  const error = params.get('error_description') ?? params.get('error')
-  const [view, setView] = useState<React.ReactNode>(() =>
-    code || error ? <p className="muted">Connecting Fitbit…</p> : null,
-  )
-
-  useEffect(() => {
-    if (!code && !error) return
-    const done = () => {
-      history.replaceState(null, '', import.meta.env.BASE_URL + '#settings')
-      setView(null)
-    }
-    if (error) {
-      setView(
-        <div className="stack">
-          <h1 style={{ font: '800 48px/1 var(--display)' }}>Fitbit didn't connect</h1>
-          <p>{error}</p>
-          <button className="btn" onClick={done}>Back to Settings</button>
-        </div>,
-      )
-      return
-    }
-    if (!code || !state || exchangeStarted) return
-    exchangeStarted = true
-    fitbitExchange(code, state)
-      .then(async ({ auth, clientId }) => {
-        await saveSettings({ fitbit: auth, fitbitClientId: clientId })
-        if (isStandalone()) return done()
-        const conn = encodeConnection(clientId, auth)
-        setView(
-          <div className="stack">
-            <h1 style={{ font: '800 48px/1 var(--display)' }}>Fitbit connected</h1>
-            <p>
-              If you started from the Home Screen app, copy this code, open the app, and paste it under Settings, Fitbit, "Connected in
-              Safari but not here?"
-            </p>
-            <textarea className="input" readOnly value={conn} rows={4} onFocus={(e) => e.target.select()} />
-            <button
-              className="btn"
-              onClick={(e) => {
-                const b = e.currentTarget
-                navigator.clipboard.writeText(conn).then(() => (b.textContent = 'Copied'))
-              }}
-            >
-              Copy code
-            </button>
-            <button className="btn ghost" onClick={done}>Continue here</button>
-          </div>,
-        )
-      })
-      .catch((e: Error) =>
-        setView(
-          <div className="stack">
-            <h1 style={{ font: '800 48px/1 var(--display)' }}>Fitbit didn't connect</h1>
-            <p>{e.message}</p>
-            <button className="btn" onClick={done}>Back to Settings</button>
-          </div>,
-        ),
-      )
-    // Runs once on load; the URL params don't change while this screen is shown.
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  return view
 }

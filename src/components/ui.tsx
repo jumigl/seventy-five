@@ -32,7 +32,7 @@ export function Ring({ progress, done }: { progress: number; done: boolean }) {
   )
 }
 
-type IconName = 'today' | 'chart' | 'photo' | 'gear' | 'left' | 'right' | 'close' | 'trash' | 'sync' | 'plus' | 'lift' | 'check'
+type IconName = 'today' | 'chart' | 'photo' | 'gear' | 'left' | 'right' | 'close' | 'trash' | 'plus' | 'lift' | 'check'
 const PATHS: Record<IconName, string> = {
   today: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
@@ -42,7 +42,6 @@ const PATHS: Record<IconName, string> = {
   right: 'M9 5l7 7-7 7',
   close: 'M6 6l12 12M18 6L6 18',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
-  sync: 'M20 12a8 8 0 01-14 5.3M4 12a8 8 0 0114-5.3M18 3v4h-4M6 21v-4h4',
   plus: 'M12 5v14M5 12h14',
   lift: 'M6.5 6v12M17.5 6v12M3.5 9v6M20.5 9v6M6.5 12h11',
   check: 'M5 12.5l4.5 4.5L19 7',

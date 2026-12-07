@@ -31,7 +31,6 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        // Fitbit sign-in redirects back with ?code=…; serve the app shell for it.
         navigateFallback: `${base}index.html`,
       },
     }),

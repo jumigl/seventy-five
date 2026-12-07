@@ -19,8 +19,8 @@ function perfectHard(date: string): DayLog {
     waterMl: GALLON_ML,
     pages: 10,
     workouts: [
-      { id: 'a', minutes: 45, type: 'Strength', outdoor: false, source: 'manual' },
-      { id: 'b', minutes: 50, type: 'Walk', outdoor: true, source: 'manual' },
+      { id: 'a', minutes: 45, type: 'Strength', outdoor: false },
+      { id: 'b', minutes: 50, type: 'Walk', outdoor: true },
     ],
   }
 }
@@ -43,8 +43,8 @@ describe('workouts', () => {
     const indoorOnly: DayLog = {
       ...emptyDay(START),
       workouts: [
-        { id: 'a', minutes: 60, type: 'Strength', outdoor: false, source: 'manual' },
-        { id: 'b', minutes: 60, type: 'Yoga', outdoor: false, source: 'manual' },
+        { id: 'a', minutes: 60, type: 'Strength', outdoor: false },
+        { id: 'b', minutes: 60, type: 'Yoga', outdoor: false },
       ],
     }
     expect(workoutSlots(hard, indoorOnly)).toEqual({ filled: 1, needed: 2, outdoorShort: 1 })
@@ -81,15 +81,6 @@ describe('75 Soft recovery days', () => {
     const d8 = { ...emptyDay(addDays(START, 7)), recovery: true }
     const ctx = ctxOf(c, [d1, d8])
     expect(taskStatus(task, d8.date, ctx).done).toBe(true)
-  })
-})
-
-describe('water', () => {
-  it('uses the larger of manual and synced water', () => {
-    const c = challenge('hard')
-    const task = c.tasks.find((t) => t.kind === 'water')!
-    const d = { ...emptyDay(START), waterMl: 1000, health: { waterMl: GALLON_ML, source: 'apple' as const, syncedAt: 0 } }
-    expect(taskStatus(task, START, ctxOf(c, [d])).done).toBe(true)
   })
 })
 

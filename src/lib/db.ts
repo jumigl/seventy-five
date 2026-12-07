@@ -19,7 +19,7 @@ db.version(1).stores({
 
 db.version(2).stores({ lifts: 'id, date, startedAt' })
 
-export const DEFAULT_SETTINGS: Settings = { id: 'settings', units: 'oz', shortcutName: '75 Sync' }
+export const DEFAULT_SETTINGS: Settings = { id: 'settings', units: 'oz' }
 
 export async function getSettings(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...(await db.settings.get('settings')) }

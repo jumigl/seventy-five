@@ -10,15 +10,13 @@ import {
   dayNumber,
   emptyDay,
   fmtVolume,
-  inChallenge,
   recoveryLeft,
   taskStatus,
   unacknowledgeMiss,
   type Progress,
 } from '../lib/logic'
 import type { Challenge, DayLog, TaskDef } from '../lib/types'
-import { importApple, readClipboard, runShortcut, syncFitbit } from '../sync'
-import { Icon, Ring, Sheet, Toggle, useObjectUrl, useToast } from '../components/ui'
+import { Icon, Ring, Toggle, useObjectUrl, useToast } from '../components/ui'
 
 interface Props {
   data: AppData
@@ -103,7 +101,6 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
               />
             ))}
           </div>
-          <HealthSync data={data} date={date} setDate={setDate} />
           <label className="field section">
             <span>Notes for Day {n}</span>
             <textarea
@@ -343,7 +340,6 @@ function WorkoutPanel({ task, date, day, data }: { task: TaskDef; date: string; 
             <li key={w.id}>
               <span className="what">
                 <strong className="num" style={{ fontSize: 20 }}>{w.minutes} min</strong> {w.type}
-                {w.source !== 'manual' && <span className="src"> from {w.source === 'apple' ? 'Apple Health' : 'Fitbit'}</span>}
                 {task.minMinutes && w.minutes < task.minMinutes ? (
                   <span className="src" style={{ display: 'block' }}>Shorter than {task.minMinutes} min, doesn't count</span>
                 ) : null}
@@ -379,7 +375,7 @@ function WorkoutPanel({ task, date, day, data }: { task: TaskDef; date: string; 
       <button
         className="btn wide"
         disabled={!minutes}
-        onClick={() => setW((ws) => [...ws, { id: crypto.randomUUID(), minutes, type: type.trim() || 'Workout', outdoor, source: 'manual' }])}
+        onClick={() => setW((ws) => [...ws, { id: crypto.randomUUID(), minutes, type: type.trim() || 'Workout', outdoor }])}
       >
         <Icon name="plus" size={20} /> Log workout
       </button>
@@ -415,7 +411,6 @@ function WaterPanel({ date, day, units }: { date: string; day: DayLog; units: 'o
       </div>
       <p className="small muted">
         Logged here: {fmtVolume(day.waterMl, units)}
-        {day.health?.waterMl != null && `. From ${day.health.source === 'apple' ? 'Apple Health' : 'Fitbit'}: ${fmtVolume(day.health.waterMl, units)}. The larger number counts.`}
       </p>
     </>
   )
@@ -456,15 +451,15 @@ function ReadingPanel({ date, day, books }: { date: string; day: DayLog; books: 
 function StepsPanel({ date, day }: { date: string; day: DayLog }) {
   return (
     <label className="field">
-      <span>Steps (a health sync replaces this)</span>
+      <span>Steps</span>
       <input
         className="input"
         type="number"
         inputMode="numeric"
         key={date}
-        defaultValue={day.health?.steps ?? ''}
+        defaultValue={day.steps ?? ''}
         onBlur={(e) =>
-          updateDay(date, (d) => ({ ...d, health: { source: d.health?.source ?? 'apple', syncedAt: d.health?.syncedAt ?? 0, ...d.health, steps: +e.target.value || 0 } }))
+          updateDay(date, (d) => ({ ...d, steps: e.target.value === '' ? undefined : +e.target.value }))
         }
       />
     </label>
@@ -483,72 +478,5 @@ function PhotoPanel({ date, data, onReplace }: { date: string; data: AppData; on
         <button className="btn danger" onClick={() => db.photos.delete(photo.id)}>Delete photo</button>
       </div>
     </div>
-  )
-}
-
-function HealthSync({ data, date, setDate }: { data: AppData; date: string; setDate: (d: string) => void }) {
-  const { settings } = data
-  const toast = useToast()
-  const [busy, setBusy] = useState(false)
-  const [pasteOpen, setPasteOpen] = useState(false)
-  const [text, setText] = useState('')
-  const synced = data.days.get(date)?.health
-
-  const doFitbit = async () => {
-    setBusy(true)
-    try {
-      toast(await syncFitbit(date))
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const doImport = async (raw: string) => {
-    try {
-      const r = await importApple(raw, date)
-      toast(r.msg)
-      if (r.date !== date && inChallenge(data.active!, r.date)) setDate(r.date)
-      setPasteOpen(false)
-      setText('')
-    } catch (e) {
-      toast(e instanceof SyntaxError ? "That doesn't look like Shortcut output." : (e as Error).message)
-    }
-  }
-
-  const doPaste = async () => {
-    const clip = await readClipboard()
-    if (clip) await doImport(clip)
-    else setPasteOpen(true)
-  }
-
-  return (
-    <section className="section">
-      <h2>Health data</h2>
-      <div className="row" style={{ marginTop: 'var(--s3)' }}>
-        <button className="btn ghost" onClick={() => runShortcut(settings.shortcutName)}>
-          <Icon name="sync" size={20} /> Run Shortcut
-        </button>
-        <button className="btn ghost" onClick={doPaste}>Paste Apple Health</button>
-        {settings.fitbit && (
-          <button className="btn ghost" disabled={busy} onClick={doFitbit}>
-            <Icon name="sync" size={20} /> {busy ? 'Syncing…' : 'Sync Fitbit'}
-          </button>
-        )}
-      </div>
-      <p className="small muted" style={{ marginTop: 'var(--s2)' }}>
-        {synced?.syncedAt
-          ? `Last synced from ${synced.source === 'apple' ? 'Apple Health' : 'Fitbit'} at ${new Date(synced.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`
-          : 'Run the Shortcut, come back here, then tap Paste Apple Health. Set it up in Settings.'}
-      </p>
-      <Sheet open={pasteOpen} onClose={() => setPasteOpen(false)} title="Paste Shortcut output">
-        <div className="stack">
-          <p className="muted">Clipboard access was blocked. Long-press the box below, tap Paste, then Import.</p>
-          <textarea className="input" value={text} onChange={(e) => setText(e.target.value)} rows={6} />
-          <button className="btn wide" disabled={!text.trim()} onClick={() => doImport(text)}>Import</button>
-        </div>
-      </Sheet>
-    </section>
   )
 }

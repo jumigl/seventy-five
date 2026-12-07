@@ -3,7 +3,6 @@ import { useToast } from '../components/ui'
 import type { AppData } from '../data'
 import { db, requestPersistence, saveSettings } from '../lib/db'
 import { exportBackup, importBackup } from '../lib/files'
-import { decodeConnection, fitbitAuthorizeUrl, redirectUri } from '../lib/health'
 import { Toggle } from '../components/ui'
 
 export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEditRules: () => void; onEnd: () => void }) {
@@ -11,7 +10,6 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
   const toast = useToast()
   const [withPhotos, setWithPhotos] = useState(true)
   const [confirmEnd, setConfirmEnd] = useState(false)
-  const [code, setCode] = useState('')
   const [storage, setStorage] = useState<{ persisted: boolean; usedMb?: number }>()
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -23,11 +21,6 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
     })()
   }, [])
 
-  const connectFitbit = async () => {
-    const id = settings.fitbitClientId?.trim()
-    if (!id) return toast('Enter your Fitbit Client ID first.')
-    location.href = await fitbitAuthorizeUrl(id)
-  }
 
   return (
     <>
@@ -67,112 +60,6 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
           )}
         </section>
       )}
-
-      <section className="section stack">
-        <h2>Apple Health</h2>
-        <p className="muted">
-          Web apps can't read Apple Health directly, so a Shortcut copies today's numbers for you to paste in. Set it up once:
-        </p>
-        <ol className="steps">
-          <li>Open the Shortcuts app, tap <strong>+</strong>, and name the shortcut <code>{settings.shortcutName}</code>.</li>
-          <li>
-            Add <strong>Find Health Samples</strong>: Type is <em>Steps</em>, Start Date is <em>Today</em>. Then add{' '}
-            <strong>Calculate Statistics</strong>, set to <em>Sum</em>.
-          </li>
-          <li>
-            Add another <strong>Find Health Samples</strong> for <em>Water</em>, Start Date is <em>Today</em>, followed by{' '}
-            <strong>Calculate Statistics</strong> set to <em>Sum</em>.
-          </li>
-          <li>
-            Add <strong>Find Health Samples</strong> for <em>Workouts</em>, Start Date is <em>Today</em>. Add{' '}
-            <strong>Repeat with Each</strong>, and inside it a <strong>Text</strong> action:
-            <br />
-            <code>workout: [Repeat Item › Type] | [Repeat Item › Duration]</code>
-            <br />
-            <span className="small muted">Tap Repeat Item to choose the property. If Type isn't offered, use Name.</span>
-          </li>
-          <li>
-            After the repeat, add a <strong>Text</strong> action with these lines, inserting the variables shown:
-            <pre className="small" style={{ whiteSpace: 'pre-wrap', margin: 'var(--s2) 0 0' }}>
-              <code>
-                {'date: [Current Date › ISO 8601, date only]\nsteps: [first Statistics]\nwater: [second Statistics] fl oz\n[Repeat Results]'}
-              </code>
-            </pre>
-            <span className="small muted">Use mL instead of fl oz if your Health app shows water in millilitres.</span>
-          </li>
-          <li>Finish with <strong>Copy to Clipboard</strong>.</li>
-        </ol>
-        <p className="muted">
-          Daily use: on the Today tab tap <strong>Run Shortcut</strong>, come back, then tap <strong>Paste Apple Health</strong>.
-          Workouts from the Shortcut are added once, even if you paste twice.
-        </p>
-        <label className="field">
-          <span>Shortcut name</span>
-          <input className="input" defaultValue={settings.shortcutName} onBlur={(e) => saveSettings({ shortcutName: e.target.value.trim() || '75 Sync' })} />
-        </label>
-      </section>
-
-      <section className="section stack">
-        <h2>Fitbit</h2>
-        {settings.fitbit ? (
-          <>
-            <p>Connected. Use <strong>Sync Fitbit</strong> on the Today tab to pull in steps, water and workouts.</p>
-            <button className="btn ghost" onClick={() => saveSettings({ fitbit: undefined }).then(() => toast('Fitbit disconnected'))}>
-              Disconnect Fitbit
-            </button>
-          </>
-        ) : (
-          <>
-            <ol className="steps">
-              <li>
-                On a computer, go to <code>dev.fitbit.com/apps/new</code> and register an app. Choose <em>Personal</em> as the
-                OAuth 2.0 application type and <em>Read Only</em> access.
-              </li>
-              <li>
-                Set the Redirect URL to exactly <code style={{ wordBreak: 'break-all' }}>{redirectUri()}</code>. Any URL works for the
-                other website fields.
-              </li>
-              <li>Copy the <em>OAuth 2.0 Client ID</em> into the box below, then tap Connect Fitbit.</li>
-            </ol>
-            <label className="field">
-              <span>OAuth 2.0 Client ID</span>
-              <input
-                className="input"
-                defaultValue={settings.fitbitClientId ?? ''}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                onBlur={(e) => saveSettings({ fitbitClientId: e.target.value.trim() || undefined })}
-              />
-            </label>
-            <button className="btn" onClick={connectFitbit}>Connect Fitbit</button>
-            <details>
-              <summary className="muted" style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>
-                Connected in Safari but not here?
-              </summary>
-              <div className="stack">
-                <p className="small muted">After signing in, Safari shows a connection code. Paste it here.</p>
-                <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Connection code" />
-                <button
-                  className="btn ghost"
-                  disabled={!code.trim()}
-                  onClick={async () => {
-                    try {
-                      const { clientId, auth } = decodeConnection(code)
-                      await saveSettings({ fitbitClientId: clientId, fitbit: auth })
-                      setCode('')
-                      toast('Fitbit connected')
-                    } catch (e) {
-                      toast((e as Error).message)
-                    }
-                  }}
-                >
-                  Use code
-                </button>
-              </div>
-            </details>
-          </>
-        )}
-      </section>
 
       <section className="section stack">
         <h2>Backup</h2>

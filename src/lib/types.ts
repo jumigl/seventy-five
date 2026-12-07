@@ -35,22 +35,11 @@ export interface Challenge {
   misses?: Record<string, { extend: boolean }>
 }
 
-export type Source = 'manual' | 'apple' | 'fitbit'
-
 export interface WorkoutEntry {
   id: string
   minutes: number
   type: string
   outdoor: boolean
-  source: Source
-  externalId?: string
-}
-
-export interface HealthSnapshot {
-  steps?: number
-  waterMl?: number
-  source: Exclude<Source, 'manual'>
-  syncedAt: number
 }
 
 /** One record per calendar day, shared across challenge attempts. */
@@ -63,7 +52,7 @@ export interface DayLog {
   workouts: WorkoutEntry[]
   recovery?: boolean
   notes?: string
-  health?: HealthSnapshot
+  steps?: number
 }
 
 export interface Photo {
@@ -73,19 +62,9 @@ export interface Photo {
   createdAt: number
 }
 
-export interface FitbitAuth {
-  accessToken: string
-  refreshToken: string
-  expiresAt: number
-  userId: string
-}
-
 export interface Settings {
   id: 'settings'
   units: 'oz' | 'ml'
-  shortcutName: string
-  fitbitClientId?: string
-  fitbit?: FitbitAuth
   lastBackupAt?: number
   weightUnit?: 'lb' | 'kg'
 }

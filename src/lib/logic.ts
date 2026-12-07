@@ -5,11 +5,6 @@ export function emptyDay(date: string): DayLog {
   return { date, checks: {}, waterMl: 0, pages: 0, workouts: [] }
 }
 
-/** Manual and synced water are logged independently; take the larger so a sync never double-counts. */
-export function effectiveWaterMl(day: DayLog): number {
-  return Math.max(day.waterMl, day.health?.waterMl ?? 0)
-}
-
 export function dayNumber(c: Challenge, date: string): number {
   return diffDays(c.startDate, date) + 1
 }
@@ -75,7 +70,7 @@ export function taskStatus(task: TaskDef, date: string, ctx: Ctx, units: 'oz' | 
     }
     case 'water': {
       const target = task.target ?? 1
-      const have = effectiveWaterMl(day)
+      const have = day.waterMl
       return { done: have >= target, progress: Math.min(1, have / target), detail: `${fmtVolume(have, units)} of ${fmtVolume(target, units)}` }
     }
     case 'reading': {
@@ -84,7 +79,7 @@ export function taskStatus(task: TaskDef, date: string, ctx: Ctx, units: 'oz' | 
     }
     case 'steps': {
       const target = task.target ?? 10000
-      const have = day.health?.steps ?? 0
+      const have = day.steps ?? 0
       return { done: have >= target, progress: Math.min(1, have / target), detail: `${have.toLocaleString()} of ${target.toLocaleString()}` }
     }
     case 'photo': {
@@ -217,7 +212,7 @@ export function challengeStats(ctx: Ctx, todayKey: string): Stats {
 
   for (let d = c.startDate; d <= last; d = addDays(d, 1)) {
     const day = ctx.days.get(d) ?? emptyDay(d)
-    const water = effectiveWaterMl(day)
+    const water = day.waterMl
     const minutes = day.workouts.reduce((s, w) => s + w.minutes, 0)
     totalWaterMl += water
     totalPages += day.pages
@@ -225,11 +220,11 @@ export function challengeStats(ctx: Ctx, todayKey: string): Stats {
     workoutMinutes += minutes
     outdoorCount += day.workouts.filter((w) => w.outdoor).length
     if (day.book?.trim()) books.add(day.book.trim())
-    if (day.health?.steps != null) {
-      stepSum += day.health.steps
+    if (day.steps != null) {
+      stepSum += day.steps
       stepDays++
     }
-    series.push({ date: d, n: dayNumber(c, d), waterMl: water, pages: day.pages, workoutMinutes: minutes, steps: day.health?.steps })
+    series.push({ date: d, n: dayNumber(c, d), waterMl: water, pages: day.pages, workoutMinutes: minutes, steps: day.steps })
 
     const counts = d < todayKey || dayComplete(d, ctx)
     if (!counts) continue

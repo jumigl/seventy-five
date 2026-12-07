@@ -46,14 +46,14 @@ interface BackupFile {
   exportedAt: string
   challenges: Challenge[]
   days: DayLog[]
-  settings: Omit<Settings, 'fitbit'>
+  settings: Settings
   photos: (Omit<Photo, 'blob'> & { dataUrl: string })[]
   /** Added later; older backups don't have it. */
   lifts?: LiftSession[]
 }
 
 export async function exportBackup(includePhotos: boolean): Promise<void> {
-  const { fitbit: _omit, ...settings } = await getSettings()
+  const settings = await getSettings()
   const photos = includePhotos ? await db.photos.toArray() : []
   const data: BackupFile = {
     app: 'seventy-five',
@@ -83,7 +83,7 @@ export async function importBackup(file: File): Promise<{ days: number; photos: 
     await db.photos.bulkPut(photos)
     await db.lifts.bulkPut(data.lifts ?? [])
     const cur = await getSettings()
-    await db.settings.put({ ...cur, ...data.settings, fitbit: cur.fitbit, id: 'settings' })
+    await db.settings.put({ ...cur, ...data.settings, id: 'settings' })
   })
   return { days: data.days.length, photos: photos.length }
 }

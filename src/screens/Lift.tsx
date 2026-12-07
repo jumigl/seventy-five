@@ -352,7 +352,7 @@ function FinishForm({ session, done, total, data, onDone }: { session: LiftSessi
     if (dayWorkoutId) {
       await updateDay(session.date, (d) => ({
         ...d,
-        workouts: [...d.workouts, { id: dayWorkoutId, minutes, type: `Strength (${name})`, outdoor: false, source: 'manual' }],
+        workouts: [...d.workouts, { id: dayWorkoutId, minutes, type: `Strength (${name})`, outdoor: false }],
       }))
     }
     await db.lifts.put({ ...session, finishedAt: Date.now(), minutes, dayWorkoutId })
