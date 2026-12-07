@@ -8,6 +8,9 @@ web app (PWA) so it runs full-screen from the iPhone Home Screen without the App
 - **Daily checklist** per challenge rules: workouts (count, minimum minutes, outdoor requirement, weekly
   recovery days), water, reading pages and book, yes/no habits, steps, progress photo.
 - **Punch card** of all 75 days. Missed days are marked; 75 Hard offers a restart at Day 1.
+- **Lift**: two alternating machine workouts. Log weight and reps per set; it remembers last time and tells you
+  when to add weight (every set hits the target reps → +5 lb / +2.5 kg). Charts the heaviest set per exercise, and
+  can log the session as a 75 workout.
 - **Progress**: streaks, hit rate per task, totals, per-day charts for water, workout minutes, pages and steps.
 - **Photos** are compressed and stored on the device only, with a before/after comparison slider and
   "Save to Photos" through the share sheet.

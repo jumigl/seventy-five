@@ -6,15 +6,17 @@ import { db, saveSettings } from './lib/db'
 import { encodeConnection, fitbitExchange } from './lib/health'
 import { inChallenge } from './lib/logic'
 import type { Challenge } from './lib/types'
+import { Lift } from './screens/Lift'
 import { Photos } from './screens/Photos'
 import { ProgressView } from './screens/ProgressView'
 import { SettingsView } from './screens/SettingsView'
 import { Setup } from './screens/Setup'
 import { Today } from './screens/Today'
 
-type Tab = 'today' | 'progress' | 'photos' | 'settings'
-const TABS: { id: Tab; label: string; icon: 'today' | 'chart' | 'photo' | 'gear' }[] = [
+type Tab = 'today' | 'lift' | 'progress' | 'photos' | 'settings'
+const TABS: { id: Tab; label: string; icon: 'today' | 'lift' | 'chart' | 'photo' | 'gear' }[] = [
   { id: 'today', label: 'Today', icon: 'today' },
+  { id: 'lift', label: 'Lift', icon: 'lift' },
   { id: 'progress', label: 'Progress', icon: 'chart' },
   { id: 'photos', label: 'Photos', icon: 'photo' },
   { id: 'settings', label: 'Settings', icon: 'gear' },
@@ -125,7 +127,8 @@ function Shell() {
         />
       </>
     )
-  } else if (tab === 'progress') body = <ProgressView data={data} />
+  } else if (tab === 'lift') body = <Lift data={data} />
+  else if (tab === 'progress') body = <ProgressView data={data} />
   else if (tab === 'photos') body = <Photos data={data} />
   else
     body = (

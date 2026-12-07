@@ -87,6 +87,7 @@ export interface Settings {
   fitbitClientId?: string
   fitbit?: FitbitAuth
   lastBackupAt?: number
+  weightUnit?: 'lb' | 'kg'
 }
 
 export interface TaskStatus {
@@ -94,4 +95,39 @@ export interface TaskStatus {
   /** 0..1 */
   progress: number
   detail: string
+}
+
+export interface LiftExercise {
+  /** Shared across workouts so progress follows the exercise, e.g. leg press appears in both. */
+  id: string
+  name: string
+  sets: number
+  reps: number
+  note: string
+}
+
+export interface LiftWorkout {
+  id: string
+  name: string
+  exercises: LiftExercise[]
+}
+
+export interface LiftSet {
+  weight?: number
+  reps?: number
+  done: boolean
+}
+
+export interface LiftSession {
+  id: string
+  /** YYYY-MM-DD, local */
+  date: string
+  workoutId: string
+  startedAt: number
+  finishedAt?: number
+  /** Duration you confirmed when finishing; falls back to finishedAt - startedAt. */
+  minutes?: number
+  entries: { exerciseId: string; sets: LiftSet[] }[]
+  /** Id of the 75 workout entry this session was logged as, if any. */
+  dayWorkoutId?: string
 }

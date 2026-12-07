@@ -44,6 +44,16 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
             ))}
           </div>
         </div>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <span>Weight units</span>
+          <div className="seg" role="group" aria-label="Weight units">
+            {(['lb', 'kg'] as const).map((u) => (
+              <button key={u} aria-pressed={(settings.weightUnit ?? 'lb') === u} onClick={() => saveSettings({ weightUnit: u })}>
+                {u === 'lb' ? 'Pounds' : 'Kilograms'}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       {data.active && (
@@ -212,7 +222,7 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
           className="btn danger wide"
           onClick={async () => {
             if (!confirm('Delete every challenge, log and photo on this device? This cannot be undone.')) return
-            await Promise.all([db.challenges.clear(), db.days.clear(), db.photos.clear()])
+            await Promise.all([db.challenges.clear(), db.days.clear(), db.photos.clear(), db.lifts.clear()])
             toast('All data deleted')
           }}
         >

@@ -1,5 +1,5 @@
 import { db, getSettings, saveSettings } from './db'
-import type { Challenge, DayLog, Photo, Settings } from './types'
+import type { Challenge, DayLog, LiftSession, Photo, Settings } from './types'
 
 /** Downscale to a long edge of 1600px JPEG — ~300 KB per photo, so 75 days fits comfortably. */
 export async function compressImage(file: Blob, maxEdge = 1600, quality = 0.85): Promise<Blob> {
@@ -48,6 +48,8 @@ interface BackupFile {
   days: DayLog[]
   settings: Omit<Settings, 'fitbit'>
   photos: (Omit<Photo, 'blob'> & { dataUrl: string })[]
+  /** Added later; older backups don't have it. */
+  lifts?: LiftSession[]
 }
 
 export async function exportBackup(includePhotos: boolean): Promise<void> {
@@ -59,6 +61,7 @@ export async function exportBackup(includePhotos: boolean): Promise<void> {
     exportedAt: new Date().toISOString(),
     challenges: await db.challenges.toArray(),
     days: await db.days.toArray(),
+    lifts: await db.lifts.toArray(),
     settings,
     photos: await Promise.all(photos.map(async ({ blob, ...p }) => ({ ...p, dataUrl: await blobToDataUrl(blob) }))),
   }
@@ -74,10 +77,11 @@ export async function importBackup(file: File): Promise<{ days: number; photos: 
   const photos: Photo[] = await Promise.all(
     data.photos.map(async ({ dataUrl, ...p }) => ({ ...p, blob: await (await fetch(dataUrl)).blob() })),
   )
-  await db.transaction('rw', [db.challenges, db.days, db.photos, db.settings], async () => {
+  await db.transaction('rw', [db.challenges, db.days, db.photos, db.settings, db.lifts], async () => {
     await db.challenges.bulkPut(data.challenges)
     await db.days.bulkPut(data.days)
     await db.photos.bulkPut(photos)
+    await db.lifts.bulkPut(data.lifts ?? [])
     const cur = await getSettings()
     await db.settings.put({ ...cur, ...data.settings, fitbit: cur.fitbit, id: 'settings' })
   })
