@@ -8,6 +8,7 @@ import type { Challenge } from './lib/types'
 import { Lift } from './screens/Lift'
 import { MessageView } from './screens/MessageView'
 import { repoConfig, syncLetters } from './sync'
+import { PhotoLock } from './screens/PhotoLock'
 import { Photos } from './screens/Photos'
 import { ProgressView } from './screens/ProgressView'
 import { SettingsView } from './screens/SettingsView'
@@ -153,7 +154,12 @@ function Shell() {
     )
   } else if (tab === 'lift') body = <Lift data={data} />
   else if (tab === 'progress') body = <ProgressView data={data} />
-  else if (tab === 'photos') body = <Photos data={data} />
+  else if (tab === 'photos')
+    body = (
+      <PhotoLock pin={data.settings.photoPin}>
+        <Photos data={data} />
+      </PhotoLock>
+    )
   else
     body = (
       <SettingsView

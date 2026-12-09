@@ -478,11 +478,18 @@ function StepsPanel({ date, day }: { date: string; day: DayLog }) {
 
 function PhotoPanel({ date, data, onReplace }: { date: string; data: AppData; onReplace: () => void }) {
   const photo = data.photos.find((p) => p.date === date)
-  const url = useObjectUrl(photo?.blob)
+  const locked = !!data.settings.photoPin
+  const url = useObjectUrl(locked ? undefined : photo?.blob)
   if (!photo) return null
   return (
     <div className="row" style={{ alignItems: 'flex-end' }}>
-      {url && <img className="thumb" src={url} alt={`Progress photo for ${formatShort(date)}`} />}
+      {locked ? (
+        <a className="thumb locked" href="#photos" aria-label="Photo saved. Open Photos to see it.">
+          Saved. See it in Photos.
+        </a>
+      ) : (
+        url && <img className="thumb" src={url} alt={`Progress photo for ${formatShort(date)}`} />
+      )}
       <div className="stack">
         <button className="btn ghost" onClick={onReplace}>Replace photo</button>
         <button className="btn danger" onClick={() => db.photos.delete(photo.id)}>Delete photo</button>

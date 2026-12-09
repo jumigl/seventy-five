@@ -72,6 +72,8 @@ export interface Settings {
   partnerName?: string
   /** owner/name of the private GitHub repo that keeps notes and doodles. */
   notesRepo?: string
+  /** Salted hash of the Photos tab PIN, if one is set. */
+  photoPin?: import('./pin').PinRecord
   /** Fine-grained GitHub token for notesRepo only. Never included in backups. */
   githubToken?: string
   /** Your routines, rotated in order. Unset means the starter plan. */

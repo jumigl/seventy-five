@@ -7,12 +7,16 @@ import { shareText } from '../lib/logic'
 import { dayMessage, encodeDoodle, encodeMessage, messageUrl, type Stroke } from '../lib/share'
 import { keepLetter } from '../sync'
 
-/** Send a link with an optional note and doodle through the iPhone share sheet (or copy it). */
+/**
+ * Send text with the link inside it through the iPhone share sheet (or copy it). Passing the link as the
+ * text, not as `url`, keeps it to one iMessage bubble instead of a text plus a separate link preview.
+ */
 export async function sendLink(text: string, url: string, toast: (m: string) => void): Promise<boolean> {
+  const body = `${text}\n${url}`
   try {
-    if (navigator.share) await navigator.share({ text, url })
+    if (navigator.share) await navigator.share({ text: body })
     else {
-      await navigator.clipboard.writeText(`${text}\n${url}`)
+      await navigator.clipboard.writeText(body)
       toast('Copied. Paste it into a message.')
     }
     return true
@@ -32,7 +36,7 @@ export function ShareSheet({ open, onClose, data }: { open: boolean; onClose: ()
   if (!ctx) return null
   const text = shareText(ctx, todayKey)
   const extras = [note.trim() && 'note', strokes.length && 'doodle'].filter(Boolean)
-  const teaser = extras.length ? `✉️ Open the link for my ${extras.join(' and ')}` : '🙌 Open the link to send a high-five'
+  const teaser = extras.length ? `✉️ Tap for my ${extras.join(' and ')}:` : '🙌 Tap to send a high-five:'
 
   const send = async () => {
     setBusy(true)
@@ -57,7 +61,7 @@ export function ShareSheet({ open, onClose, data }: { open: boolean; onClose: ()
   return (
     <Sheet open={open} onClose={onClose} title="Share my day">
       <div className="stack">
-        <pre className="share-preview">{`${text}\n${teaser}`}</pre>
+        <pre className="share-preview">{`${text}\n${teaser}\n`}<span className="muted">(link)</span></pre>
         {(!settings.myName || !settings.partnerName) && (
           <div className="grid2">
             <label className="field">

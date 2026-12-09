@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { checkRepo } from '../lib/archive'
 import { syncLetters } from '../sync'
 import { Letters } from './Letters'
+import { PinSettings } from './PhotoLock'
 import type { AppData } from '../data'
 import { db, requestPersistence, saveSettings } from '../lib/db'
 import { exportBackup, importBackup } from '../lib/files'
@@ -151,6 +152,16 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
             <p className="small muted">The token stays on this phone. It isn't included in backups.</p>
           </>
         )}
+      </section>
+
+      <section className="section stack">
+        <h2>Photo PIN</h2>
+        <p className="muted">
+          {settings.photoPin
+            ? 'The Photos tab asks for your PIN each time you open it.'
+            : 'Ask for a 4-digit PIN each time the Photos tab opens.'}
+        </p>
+        <PinSettings pin={settings.photoPin} />
       </section>
 
       <section className="section stack">

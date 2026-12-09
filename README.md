@@ -18,7 +18,8 @@ web app (PWA) so it runs full-screen from the iPhone Home Screen without the App
   repository through the GitHub API (fine-grained token, Contents read/write on that one repo), and either phone can
   pull everything back. Doodles are also saved as SVG files you can view on github.com. Unsent saves queue and retry.
 - **Progress**: streaks, hit rate per task, totals, per-day charts for water, workout minutes, pages and steps.
-- **Photos** are compressed and stored on the device only, with a before/after comparison slider and
+- **Photos** are compressed and stored on the device only, optionally behind a 4-digit PIN (a privacy screen, not
+  encryption), with a before/after comparison slider and
   "Save to Photos" through the share sheet.
 - **Backup/restore** to a JSON file, photos included.
 

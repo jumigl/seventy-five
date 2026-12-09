@@ -35,7 +35,7 @@ function DayView({ m, onClose }: { m: DayMessage; onClose: () => void }) {
 
   const highFive = async () => {
     const five: FiveMessage = { t: 'five', from: m.to, to: m.from, at: Date.now(), day: m.day, note: reply.trim() || undefined }
-    const ok = await sendLink(`🙌 High-five for Day ${m.day}!`, messageUrl(await encodeMessage(five)), toast)
+    const ok = await sendLink(`🙌 High-five for Day ${m.day}! Tap to see it:`, messageUrl(await encodeMessage(five)), toast)
     if (ok) {
       setSent(true)
       // Saved only where the notes repo is set up (the Home Screen app, not Safari).

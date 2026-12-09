@@ -1034,3 +1034,70 @@ dialog.sheet {
 .letter .msg-note {
   margin: var(--s3) 0 0;
 }
+
+/* ---------- PIN ---------- */
+.pinpad {
+  max-width: 320px;
+  margin: var(--s5) auto 0;
+  text-align: center;
+}
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--s4);
+  margin: var(--s4) 0 var(--s5);
+}
+.pin-dots span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-2);
+}
+.pin-dots span.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.pin-dots.shake {
+  animation: shake 0.35s;
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-10px);
+  }
+  75% {
+    transform: translateX(10px);
+  }
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s3);
+}
+.keys button {
+  aspect-ratio: 1.35;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font: 600 30px/1 var(--display);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.keys button:active {
+  background: var(--lane-soft);
+}
+.keys button[aria-label='Delete'] {
+  border-color: transparent;
+  background: none;
+}
+.thumb.locked {
+  display: grid;
+  place-items: center;
+  padding: var(--s2);
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1.5px dashed var(--line);
+  text-decoration: none;
+}
