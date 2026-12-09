@@ -92,6 +92,7 @@ function LiftHome({ plan, custom, finished, unit }: { plan: LiftWorkout[]; custo
   const charted = known.filter((e) => exerciseHistory(e, finished, unit).length > 0)
   const [chartId, setChartId] = useState<string>()
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [hintHidden, setHintHidden] = useState(() => localStorage.getItem('planHint') === 'hidden')
   const w = plan.find((x) => x.id === pickId) ?? plan[0]
   const last = [...finished].sort((a, b) => b.startedAt - a.startedAt)[0]
   const weekAgo = addDays(today(), -6)
@@ -116,10 +117,21 @@ function LiftHome({ plan, custom, finished, unit }: { plan: LiftWorkout[]; custo
         {plan.length > 1 ? `Rotate through your ${plan.length} routines. ` : ''}
         {last ? `Last time you did ${sessionName(last)} on ${formatShort(last.date)}${plan.length > 1 ? `, so ${nextName} is next` : ''}.` : ''}
       </p>
-      {!custom && (
+      {!custom && !finished.length && !hintHidden && (
         <div className="banner">
           <p>This is the starter plan. Change routines, exercises, sets and reps, or add yoga and other timed workouts, to make it yours.</p>
-          <a className="btn ghost" href="#lift/edit">Edit plan</a>
+          <div className="row">
+            <a className="btn ghost" href="#lift/edit">Edit plan</a>
+            <button
+              className="btn ghost"
+              onClick={() => {
+                localStorage.setItem('planHint', 'hidden')
+                setHintHidden(true)
+              }}
+            >
+              Keep this plan
+            </button>
+          </div>
         </div>
       )}
 
@@ -158,7 +170,7 @@ function LiftHome({ plan, custom, finished, unit }: { plan: LiftWorkout[]; custo
         <button className="btn wide" onClick={start}>
           Start {w.name}
         </button>
-        {custom && (
+        {(custom || hintHidden || finished.length > 0) && (
           <a className="btn ghost wide" href="#lift/edit">
             Edit plan
           </a>

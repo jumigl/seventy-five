@@ -271,7 +271,7 @@ const SQUARE: Record<Cell, string> = { done: '🟩', missed: '🟥', excused: '�
 
 /**
  * A short, Wordle-style summary to text someone: one square per day so far (a row per challenge week),
- * today's tasks, and the streak. Nothing private like photos, notes or amounts.
+ * today's tasks, the book you're reading, and the streak. Nothing private like photos or notes.
  */
 export function shareText(ctx: Ctx, todayKey: string, extra: string[] = []): string {
   const c = ctx.challenge
@@ -281,7 +281,12 @@ export function shareText(ctx: Ctx, todayKey: string, extra: string[] = []): str
   const rows: string[] = []
   for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7).map((x) => SQUARE[x.state]).join(''))
   const tasks = c.tasks.map((t) => `${taskStatus(t, last, ctx).done ? '✅' : '⬜'} ${t.label}`)
+  // The book you're on: today's, or the most recent one logged before today.
+  let book: string | undefined
+  for (let d = last; d >= c.startDate && !book; d = addDays(d, -1)) book = ctx.days.get(d)?.book?.trim() || undefined
+  const pages = ctx.days.get(last)?.pages ?? 0
+  if (book) tasks.push(`📖 ${book}${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'} today` : ''}`)
   const elapsed = cells.length
   const summary = [p.streak > 0 && `🔥 ${p.streak}-day streak`, `${p.completed} of ${elapsed} ${elapsed === 1 ? 'day' : 'days'} complete`].filter(Boolean).join(', ')
-  return [`${c.name}, Day ${p.current} of ${c.length}`, rows.join('\n'), '', ...tasks, ...extra, '', summary].join('\n')
+  return [`Day ${p.current} of ${c.length}`, rows.join('\n'), '', ...tasks, ...extra, '', summary].join('\n')
 }
