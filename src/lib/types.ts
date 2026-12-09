@@ -67,6 +67,9 @@ export interface Settings {
   units: 'oz' | 'ml'
   lastBackupAt?: number
   weightUnit?: 'lb' | 'kg'
+  /** Names used on shared links. */
+  myName?: string
+  partnerName?: string
   /** Your routines, rotated in order. Unset means the starter plan. */
   liftPlan?: LiftWorkout[]
 }

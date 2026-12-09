@@ -176,19 +176,15 @@ describe('acknowledging missed days', () => {
 })
 
 describe('share text', () => {
-  it('shows a square per day so far, today’s tasks and the streak', () => {
+  it('says the day, streak and book', () => {
     const c = challenge('hard', { tasks: challenge('hard').tasks.filter((t) => t.kind !== 'photo') })
     const days = [0, 1, 3, 4, 5, 6, 7].map((i) => perfectHard(addDays(START, i)))
     days[5].book = 'Atomic Habits'
     days.push({ ...emptyDay(addDays(START, 8)), pages: 4 })
-    const text = shareText(ctxOf(c, days), addDays(START, 8), ['💪 Workout 1'])
-    const lines = text.split('\n')
-    expect(lines[0]).toBe('Day 9 of 75')
-    expect(lines[1]).toBe('🟩🟩🟥🟩🟩🟩🟩')
-    expect(lines[2]).toBe('🟩🟨')
-    expect(text).toContain('⬜ Drink a gallon of water')
-    expect(text).toContain('💪 Workout 1')
-    expect(text).toContain('📖 Atomic Habits, 4 pages today')
-    expect(lines[lines.length - 1]).toBe('🔥 5-day streak, 7 of 9 days complete')
+    expect(shareText(ctxOf(c, days), addDays(START, 8))).toBe('Day 9 of 75\n🔥 5-day streak\n📖 Atomic Habits, 4 pages today')
+  })
+
+  it('leaves out a zero streak and a missing book', () => {
+    expect(shareText(ctxOf(challenge('hard'), []), addDays(START, 1))).toBe('Day 2 of 75')
   })
 })

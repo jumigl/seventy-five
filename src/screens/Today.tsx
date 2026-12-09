@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import type { AppData } from '../data'
 import { addDays, formatLong, formatShort } from '../lib/dates'
@@ -12,14 +11,13 @@ import {
   emptyDay,
   fmtVolume,
   recoveryLeft,
-  shareText,
   taskStatus,
   unacknowledgeMiss,
   type Progress,
 } from '../lib/logic'
-import { sessionName } from '../lib/lifting'
 import type { Challenge, DayLog, TaskDef } from '../lib/types'
 import { Icon, Ring, Toggle, useObjectUrl, useToast } from '../components/ui'
+import { ShareSheet } from './ShareSheet'
 
 interface Props {
   data: AppData
@@ -34,8 +32,7 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
   const [open, setOpen] = useState<string | null>(null)
   const c = ctx?.challenge
   const progress = ctx ? challengeProgress(ctx, todayKey) : undefined
-  const toast = useToast()
-  const lifts = useLiveQuery(() => db.lifts.where('date').equals(todayKey).toArray(), [todayKey])
+  const [sharing, setSharing] = useState(false)
 
   // A missed day that later gets fully logged is no longer a miss: drop the acknowledgement and any day it added.
   const stale = progress?.cells.filter((x) => x.state === 'done' && c?.misses?.[x.date]).map((x) => x.date) ?? []
@@ -95,22 +92,7 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
               <span className="muted">{doneCount === c.tasks.length ? 'done. Day complete.' : 'done'}</span>
             </p>
             {date === todayKey && (
-              <button
-                className="btn ghost"
-                onClick={async () => {
-                  const extra = (lifts ?? []).filter((s) => s.finishedAt).map((s) => `💪 ${sessionName(s)}`)
-                  const text = shareText(ctx, todayKey, extra)
-                  try {
-                    if (navigator.share) await navigator.share({ text })
-                    else {
-                      await navigator.clipboard.writeText(text)
-                      toast('Copied. Paste it into a message.')
-                    }
-                  } catch (e) {
-                    if ((e as Error).name !== 'AbortError') toast("Couldn't share. Try again.")
-                  }
-                }}
-              >
+              <button className="btn ghost" onClick={() => setSharing(true)}>
                 <Icon name="share" size={18} /> Share my day
               </button>
             )}
@@ -140,6 +122,7 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
           </label>
         </>
       )}
+      <ShareSheet open={sharing} onClose={() => setSharing(false)} data={data} />
       {settings.lastBackupAt == null && data.days.size > 3 && (
         <p className="section small muted">
           Your data lives only on this phone. Back it up from Settings so you don't lose it.

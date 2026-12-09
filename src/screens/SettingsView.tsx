@@ -62,6 +62,21 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
       )}
 
       <section className="section stack">
+        <h2>Sharing</h2>
+        <p className="muted">Shown on the links you send from Share my day.</p>
+        <div className="grid2">
+          <label className="field">
+            <span>Your name</span>
+            <input className="input" defaultValue={settings.myName ?? ''} onBlur={(e) => saveSettings({ myName: e.target.value.trim() || undefined })} />
+          </label>
+          <label className="field">
+            <span>Sending to</span>
+            <input className="input" defaultValue={settings.partnerName ?? ''} onBlur={(e) => saveSettings({ partnerName: e.target.value.trim() || undefined })} />
+          </label>
+        </div>
+      </section>
+
+      <section className="section stack">
         <h2>Workouts</h2>
         <p className="muted">Routines, exercises, sets and reps for the Workouts tab.</p>
         <a className="btn ghost wide" href="#lift/edit">Edit workout plan</a>

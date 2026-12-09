@@ -11,7 +11,9 @@ web app (PWA) so it runs full-screen from the iPhone Home Screen without the App
 - **Workouts**: your own rotating routines (starts with two machine workouts). Exercises can be weights, body
   weight or timed (yoga, cardio). Log each set; it remembers last time and tells you when to add weight (every set
   hits the target reps → +5 lb / +2.5 kg) or reps. Charts progress per exercise and can log the session as a 75 workout.
-- **Share my day**: a Wordle-style text summary (a square per day, today's tasks, streak) for the share sheet.
+- **Share my day**: a short text (day, streak, book) plus a link that can carry a private note and a doodle. Opening
+  the link shows the sender's day and lets you send back a high-five. Everything rides in the link's `#` fragment,
+  which browsers never send to a server.
 - **Progress**: streaks, hit rate per task, totals, per-day charts for water, workout minutes, pages and steps.
 - **Photos** are compressed and stored on the device only, with a before/after comparison slider and
   "Save to Photos" through the share sheet.

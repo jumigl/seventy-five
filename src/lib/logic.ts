@@ -267,26 +267,27 @@ export function unacknowledgeMiss(c: Challenge, date: string): Pick<Challenge, '
   return { misses: rest, length: c.length - (prev?.extend ? 1 : 0) }
 }
 
-const SQUARE: Record<Cell, string> = { done: '🟩', missed: '🟥', excused: '⬜', today: '🟨', future: '' }
+/** The book you're on: the latest one logged on or before `date` in this challenge. */
+export function currentBook(ctx: Ctx, date: string): string | undefined {
+  for (let d = date; d >= ctx.challenge.startDate; d = addDays(d, -1)) {
+    const b = ctx.days.get(d)?.book?.trim()
+    if (b) return b
+  }
+  return undefined
+}
 
-/**
- * A short, Wordle-style summary to text someone: one square per day so far (a row per challenge week),
- * today's tasks, the book you're reading, and the streak. Nothing private like photos or notes.
- */
-export function shareText(ctx: Ctx, todayKey: string, extra: string[] = []): string {
+/** Short text to send someone: day, streak, and the book you're reading. Nothing private like photos or notes. */
+export function shareText(ctx: Ctx, todayKey: string): string {
   const c = ctx.challenge
   const p = challengeProgress(ctx, todayKey)
   const last = endDate(c) < todayKey ? endDate(c) : todayKey
-  const cells = p.cells.filter((x) => x.date <= last)
-  const rows: string[] = []
-  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7).map((x) => SQUARE[x.state]).join(''))
-  const tasks = c.tasks.map((t) => `${taskStatus(t, last, ctx).done ? '✅' : '⬜'} ${t.label}`)
-  // The book you're on: today's, or the most recent one logged before today.
-  let book: string | undefined
-  for (let d = last; d >= c.startDate && !book; d = addDays(d, -1)) book = ctx.days.get(d)?.book?.trim() || undefined
+  const book = currentBook(ctx, last)
   const pages = ctx.days.get(last)?.pages ?? 0
-  if (book) tasks.push(`📖 ${book}${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'} today` : ''}`)
-  const elapsed = cells.length
-  const summary = [p.streak > 0 && `🔥 ${p.streak}-day streak`, `${p.completed} of ${elapsed} ${elapsed === 1 ? 'day' : 'days'} complete`].filter(Boolean).join(', ')
-  return [`Day ${p.current} of ${c.length}`, rows.join('\n'), '', ...tasks, ...extra, '', summary].join('\n')
+  return [
+    `Day ${p.current} of ${c.length}`,
+    p.streak > 0 && `🔥 ${p.streak}-day streak`,
+    book && `📖 ${book}${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'} today` : ''}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
 }

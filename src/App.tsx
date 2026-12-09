@@ -6,6 +6,7 @@ import { db } from './lib/db'
 import { inChallenge } from './lib/logic'
 import type { Challenge } from './lib/types'
 import { Lift } from './screens/Lift'
+import { MessageView } from './screens/MessageView'
 import { Photos } from './screens/Photos'
 import { ProgressView } from './screens/ProgressView'
 import { SettingsView } from './screens/SettingsView'
@@ -27,6 +28,8 @@ const readTab = (): Tab => {
   return TABS.some((t) => t.id === h) ? h : 'today'
 }
 
+const readMsg = () => (location.hash.startsWith('#msg=') ? location.hash.slice(5) : null)
+
 const isStandalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 
@@ -44,10 +47,13 @@ function Shell() {
   const [tab, setTab] = useState<Tab>(readTab)
   const [date, setDate] = useState(today)
   const [editing, setEditing] = useState(false)
+  // A shared link: #msg=…
+  const [msg, setMsg] = useState(readMsg)
 
   useEffect(() => {
     const on = () => {
       setTab(readTab())
+      setMsg(readMsg())
       scrollTo(0, 0)
     }
     addEventListener('hashchange', on)
@@ -64,6 +70,20 @@ function Shell() {
   // Keep the viewed date inside the active challenge.
   const viewDate = data.active && inChallenge(data.active, date) ? date : data.active && date < data.active.startDate ? data.active.startDate : date
 
+  if (msg)
+    return (
+      <main className="app">
+        <MessageView
+          key={msg}
+          code={msg}
+          onClose={() => {
+            history.replaceState(null, '', import.meta.env.BASE_URL + '#today')
+            setMsg(null)
+            setTab('today')
+          }}
+        />
+      </main>
+    )
   if (!data.ready) return null
 
   const startChallenge = async (c: Challenge) => {
