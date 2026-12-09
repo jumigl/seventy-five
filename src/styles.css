@@ -808,6 +808,9 @@ dialog.sheet[open] {
   gap: var(--s2);
   align-items: center;
 }
+.sets.one {
+  grid-template-columns: 44px 1fr 48px;
+}
 .sets .colhead {
   font-size: 13px;
   color: var(--muted);
@@ -856,4 +859,32 @@ dialog.sheet[open] {
 .history .what {
   flex: 1;
   min-width: 0;
+}
+.seg.wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+.seg.wrap button {
+  flex: 1 0 auto;
+}
+.routine {
+  padding-top: var(--s4);
+  border-top: 2px solid var(--ink);
+}
+.routine-name {
+  font: 600 22px/1.2 var(--display);
+}
+.pe-ex {
+  margin-top: var(--s4);
+  padding: var(--s3) 0 0 var(--s3);
+  border-left: 3px solid var(--line);
+}
+.pe-ex > * + * {
+  margin-top: var(--s2);
+}
+.share-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
 }

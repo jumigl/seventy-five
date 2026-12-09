@@ -62,6 +62,12 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
       )}
 
       <section className="section stack">
+        <h2>Workouts</h2>
+        <p className="muted">Routines, exercises, sets and reps for the Workouts tab.</p>
+        <a className="btn ghost wide" href="#lift/edit">Edit workout plan</a>
+      </section>
+
+      <section className="section stack">
         <h2>Backup</h2>
         <p className="muted">
           Everything is stored only on this device. Removing the app from your Home Screen deletes it, so export a backup now and then.

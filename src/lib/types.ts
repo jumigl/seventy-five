@@ -67,6 +67,8 @@ export interface Settings {
   units: 'oz' | 'ml'
   lastBackupAt?: number
   weightUnit?: 'lb' | 'kg'
+  /** Your routines, rotated in order. Unset means the starter plan. */
+  liftPlan?: LiftWorkout[]
 }
 
 export interface TaskStatus {
@@ -76,13 +78,20 @@ export interface TaskStatus {
   detail: string
 }
 
+/** weight: sets × reps with a load. reps: body weight, sets × reps. time: minutes, e.g. yoga or cardio. */
+export type ExerciseKind = 'weight' | 'reps' | 'time'
+
 export interface LiftExercise {
-  /** Shared across workouts so progress follows the exercise, e.g. leg press appears in both. */
+  /** Shared across routines so progress follows the exercise, e.g. leg press appears in both. */
   id: string
   name: string
+  /** Defaults to 'weight'. */
+  kind?: ExerciseKind
   sets: number
   reps: number
-  note: string
+  /** time exercises: target minutes per set */
+  minutes?: number
+  note?: string
 }
 
 export interface LiftWorkout {
@@ -94,6 +103,7 @@ export interface LiftWorkout {
 export interface LiftSet {
   weight?: number
   reps?: number
+  minutes?: number
   done: boolean
 }
 
@@ -102,11 +112,14 @@ export interface LiftSession {
   /** YYYY-MM-DD, local */
   date: string
   workoutId: string
+  /** Routine name when started; the plan can change later. */
+  name?: string
   startedAt: number
   finishedAt?: number
   /** Duration you confirmed when finishing; falls back to finishedAt - startedAt. */
   minutes?: number
-  entries: { exerciseId: string; sets: LiftSet[] }[]
+  /** `ex` snapshots the exercise as planned when the session started. Older sessions don't have it. */
+  entries: { exerciseId: string; ex?: LiftExercise; sets: LiftSet[] }[]
   /** Id of the 75 workout entry this session was logged as, if any. */
   dayWorkoutId?: string
 }

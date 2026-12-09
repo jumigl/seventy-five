@@ -15,14 +15,15 @@ import { Today } from './screens/Today'
 type Tab = 'today' | 'lift' | 'progress' | 'photos' | 'settings'
 const TABS: { id: Tab; label: string; icon: 'today' | 'lift' | 'chart' | 'photo' | 'gear' }[] = [
   { id: 'today', label: 'Today', icon: 'today' },
-  { id: 'lift', label: 'Lift', icon: 'lift' },
+  { id: 'lift', label: 'Workouts', icon: 'lift' },
   { id: 'progress', label: 'Progress', icon: 'chart' },
   { id: 'photos', label: 'Photos', icon: 'photo' },
   { id: 'settings', label: 'Settings', icon: 'gear' },
 ]
 
 const readTab = (): Tab => {
-  const h = location.hash.slice(1) as Tab
+  // Sub-pages like #lift/edit belong to their tab.
+  const h = location.hash.slice(1).split('/')[0] as Tab
   return TABS.some((t) => t.id === h) ? h : 'today'
 }
 

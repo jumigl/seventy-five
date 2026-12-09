@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, diffDays } from './dates'
-import { acknowledgeMiss, challengeProgress, challengeStats, emptyDay, unacknowledgeMiss, recoveryLeft, taskStatus, workoutSlots, type Ctx } from './logic'
+import { acknowledgeMiss, challengeProgress, challengeStats, emptyDay, shareText, unacknowledgeMiss, recoveryLeft, taskStatus, workoutSlots, type Ctx } from './logic'
 import { GALLON_ML, presetFor } from './presets'
 import type { Challenge, DayLog, Tier } from './types'
 
@@ -172,5 +172,20 @@ describe('acknowledging missed days', () => {
     const p = challengeProgress(ctxOf(acked, days, days.map((d) => d.date)), addDays(START, 4))
     expect(p.finished).toBe(true)
     expect(p.completed).toBe(4)
+  })
+})
+
+describe('share text', () => {
+  it('shows a square per day so far, today’s tasks and the streak', () => {
+    const c = challenge('hard', { tasks: challenge('hard').tasks.filter((t) => t.kind !== 'photo') })
+    const days = [0, 1, 3, 4, 5, 6, 7].map((i) => perfectHard(addDays(START, i)))
+    const text = shareText(ctxOf(c, days), addDays(START, 8), ['💪 Workout 1'])
+    const lines = text.split('\n')
+    expect(lines[0]).toBe('75 Hard, Day 9 of 75')
+    expect(lines[1]).toBe('🟩🟩🟥🟩🟩🟩🟩')
+    expect(lines[2]).toBe('🟩🟨')
+    expect(text).toContain('⬜ Drink a gallon of water')
+    expect(text).toContain('💪 Workout 1')
+    expect(lines[lines.length - 1]).toBe('🔥 5-day streak, 7 of 9 days complete')
   })
 })

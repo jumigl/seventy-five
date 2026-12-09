@@ -266,3 +266,22 @@ export function unacknowledgeMiss(c: Challenge, date: string): Pick<Challenge, '
   const { [date]: prev, ...rest } = c.misses ?? {}
   return { misses: rest, length: c.length - (prev?.extend ? 1 : 0) }
 }
+
+const SQUARE: Record<Cell, string> = { done: '🟩', missed: '🟥', excused: '⬜', today: '🟨', future: '' }
+
+/**
+ * A short, Wordle-style summary to text someone: one square per day so far (a row per challenge week),
+ * today's tasks, and the streak. Nothing private like photos, notes or amounts.
+ */
+export function shareText(ctx: Ctx, todayKey: string, extra: string[] = []): string {
+  const c = ctx.challenge
+  const p = challengeProgress(ctx, todayKey)
+  const last = endDate(c) < todayKey ? endDate(c) : todayKey
+  const cells = p.cells.filter((x) => x.date <= last)
+  const rows: string[] = []
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7).map((x) => SQUARE[x.state]).join(''))
+  const tasks = c.tasks.map((t) => `${taskStatus(t, last, ctx).done ? '✅' : '⬜'} ${t.label}`)
+  const elapsed = cells.length
+  const summary = [p.streak > 0 && `🔥 ${p.streak}-day streak`, `${p.completed} of ${elapsed} ${elapsed === 1 ? 'day' : 'days'} complete`].filter(Boolean).join(', ')
+  return [`${c.name}, Day ${p.current} of ${c.length}`, rows.join('\n'), '', ...tasks, ...extra, '', summary].join('\n')
+}
