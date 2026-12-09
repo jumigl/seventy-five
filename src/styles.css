@@ -1017,3 +1017,20 @@ dialog.sheet {
     transform: translateY(110vh) rotate(540deg);
   }
 }
+.steps {
+  margin: 0;
+  padding-left: 1.3em;
+}
+.steps li + li {
+  margin-top: var(--s2);
+}
+.letter {
+  padding: var(--s4) 0;
+  border-top: 1px solid var(--line);
+}
+.letter > * + * {
+  margin-top: var(--s3);
+}
+.letter .msg-note {
+  margin: var(--s3) 0 0;
+}

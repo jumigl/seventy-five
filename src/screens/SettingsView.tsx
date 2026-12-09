@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useToast } from '../components/ui'
+import { useHash, useToast } from '../components/ui'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { checkRepo } from '../lib/archive'
+import { syncLetters } from '../sync'
+import { Letters } from './Letters'
 import type { AppData } from '../data'
 import { db, requestPersistence, saveSettings } from '../lib/db'
 import { exportBackup, importBackup } from '../lib/files'
@@ -12,6 +16,11 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [storage, setStorage] = useState<{ persisted: boolean; usedMb?: number }>()
   const fileRef = useRef<HTMLInputElement>(null)
+  const hash = useHash()
+  const letterCount = useLiveQuery(() => db.letters.count(), [])
+  const [repo, setRepo] = useState(settings.notesRepo ?? '')
+  const [token, setToken] = useState('')
+  const [checking, setChecking] = useState(false)
 
   useEffect(() => {
     ;(async () => {
@@ -21,6 +30,24 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
     })()
   }, [])
 
+
+  if (hash === '#settings/notes') return <Letters data={data} />
+
+  const connect = async () => {
+    const cfg = { repo: repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''), token: token.trim() }
+    setChecking(true)
+    try {
+      await checkRepo(cfg)
+      await saveSettings({ notesRepo: cfg.repo, githubToken: cfg.token })
+      setToken('')
+      const r = await syncLetters()
+      toast(`Connected. ${r.pulled} saved ${r.pulled === 1 ? 'message' : 'messages'} pulled down.`)
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setChecking(false)
+    }
+  }
 
   return (
     <>
@@ -74,6 +101,56 @@ export function SettingsView({ data, onEditRules, onEnd }: { data: AppData; onEd
             <input className="input" defaultValue={settings.partnerName ?? ''} onBlur={(e) => saveSettings({ partnerName: e.target.value.trim() || undefined })} />
           </label>
         </div>
+        <a className="btn ghost wide" href="#settings/notes">
+          Notes and doodles{letterCount ? ` (${letterCount})` : ''}
+        </a>
+      </section>
+
+      <section className="section stack">
+        <h2>Saving notes and doodles</h2>
+        {settings.githubToken && settings.notesRepo ? (
+          <>
+            <p className="muted">
+              Notes, doodles and high-fives you send are saved to <strong>{settings.notesRepo}</strong> on GitHub, and you can pull down
+              everything either of you has saved.
+            </p>
+            <button className="btn ghost wide" onClick={() => saveSettings({ githubToken: undefined }).then(() => toast('Disconnected. Saved messages stay on this phone and on GitHub.'))}>
+              Disconnect
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="muted">
+              Save what you send to a private GitHub repository so it's kept even if a phone is lost, and so you can each pull down the
+              other's. Set it up once on each phone:
+            </p>
+            <ol className="steps">
+              <li>
+                On GitHub, go to Settings › Developer settings › Personal access tokens › <strong>Fine-grained tokens</strong> and tap
+                Generate new token.
+              </li>
+              <li>
+                Under Repository access choose <strong>Only select repositories</strong> and pick the notes repository.
+              </li>
+              <li>
+                Under Permissions › Repository permissions, set <strong>Contents</strong> to <em>Read and write</em>. Nothing else is needed.
+              </li>
+              <li>Pick an expiration (up to a year), generate it, and paste it below.</li>
+            </ol>
+            <label className="field">
+              <span>Repository</span>
+              <input className="input" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repository" autoCapitalize="off" autoCorrect="off" />
+            </label>
+            <label className="field">
+              <span>Token</span>
+              <input className="input" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
+            </label>
+            <button className="btn" disabled={checking || !repo.trim() || !token.trim()} onClick={connect}>
+              {checking ? 'Checking…' : 'Connect'}
+            </button>
+            <p className="small muted">The token stays on this phone. It isn't included in backups.</p>
+          </>
+        )}
       </section>
 
       <section className="section stack">

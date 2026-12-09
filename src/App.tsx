@@ -7,6 +7,7 @@ import { inChallenge } from './lib/logic'
 import type { Challenge } from './lib/types'
 import { Lift } from './screens/Lift'
 import { MessageView } from './screens/MessageView'
+import { repoConfig, syncLetters } from './sync'
 import { Photos } from './screens/Photos'
 import { ProgressView } from './screens/ProgressView'
 import { SettingsView } from './screens/SettingsView'
@@ -49,6 +50,11 @@ function Shell() {
   const [editing, setEditing] = useState(false)
   // A shared link: #msg=…
   const [msg, setMsg] = useState(readMsg)
+
+  // Retry anything that didn't upload last time, and pull new notes, when the app opens.
+  useEffect(() => {
+    repoConfig().then((cfg) => cfg && syncLetters().catch(() => {}))
+  }, [])
 
   useEffect(() => {
     const on = () => {

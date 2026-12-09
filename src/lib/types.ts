@@ -70,6 +70,10 @@ export interface Settings {
   /** Names used on shared links. */
   myName?: string
   partnerName?: string
+  /** owner/name of the private GitHub repo that keeps notes and doodles. */
+  notesRepo?: string
+  /** Fine-grained GitHub token for notesRepo only. Never included in backups. */
+  githubToken?: string
   /** Your routines, rotated in order. Unset means the starter plan. */
   liftPlan?: LiftWorkout[]
 }
@@ -125,4 +129,12 @@ export interface LiftSession {
   entries: { exerciseId: string; ex?: LiftExercise; sets: LiftSet[] }[]
   /** Id of the 75 workout entry this session was logged as, if any. */
   dayWorkoutId?: string
+}
+
+/** A note, doodle or high-five kept in the notes repo. `path` is its file there. */
+export interface Letter {
+  path: string
+  msg: import('./share').Message
+  /** False until it's been uploaded. */
+  synced: boolean
 }

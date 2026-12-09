@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { LineChart } from '../components/LineChart'
-import { Icon, Sheet, Toggle, useToast } from '../components/ui'
+import { Icon, Sheet, Toggle, useHash, useToast } from '../components/ui'
 import type { AppData } from '../data'
 import { addDays, formatShort, today } from '../lib/dates'
 import { db, saveSettings, updateDay } from '../lib/db'
@@ -28,17 +28,7 @@ import type { ExerciseKind, LiftExercise, LiftSession, LiftSet, LiftWorkout } fr
 
 type Unit = 'lb' | 'kg'
 
-/** The plan editor lives at #lift/edit so Settings can link to it and Back closes it. */
-function useHash() {
-  const [hash, setHash] = useState(location.hash)
-  useEffect(() => {
-    const on = () => setHash(location.hash)
-    addEventListener('hashchange', on)
-    return () => removeEventListener('hashchange', on)
-  }, [])
-  return hash
-}
-
+// The plan editor lives at #lift/edit so Settings can link to it and Back closes it.
 export function Lift({ data }: { data: AppData }) {
   const sessions = useLiveQuery(() => db.lifts.orderBy('startedAt').toArray(), [])
   const hash = useHash()

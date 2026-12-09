@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { DoodleView } from '../components/Doodle'
 import { useToast } from '../components/ui'
 import { decodeMessage, encodeMessage, messageUrl, type DayMessage, type FiveMessage, type Message } from '../lib/share'
+import { keepLetter } from '../sync'
 import { sendLink } from './ShareSheet'
 
 /** What you see when you tap a link someone shared. Works in Safari too: nothing here needs saved data. */
@@ -35,7 +36,11 @@ function DayView({ m, onClose }: { m: DayMessage; onClose: () => void }) {
   const highFive = async () => {
     const five: FiveMessage = { t: 'five', from: m.to, to: m.from, at: Date.now(), day: m.day, note: reply.trim() || undefined }
     const ok = await sendLink(`🙌 High-five for Day ${m.day}!`, messageUrl(await encodeMessage(five)), toast)
-    if (ok) setSent(true)
+    if (ok) {
+      setSent(true)
+      // Saved only where the notes repo is set up (the Home Screen app, not Safari).
+      void keepLetter(five)
+    }
   }
 
   return (

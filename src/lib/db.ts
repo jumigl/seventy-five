@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { emptyDay } from './logic'
-import type { Challenge, DayLog, LiftSession, Photo, Settings } from './types'
+import type { Challenge, DayLog, Letter, LiftSession, Photo, Settings } from './types'
 
 export const db = new Dexie('seventy-five') as Dexie & {
   challenges: EntityTable<Challenge, 'id'>
@@ -8,6 +8,7 @@ export const db = new Dexie('seventy-five') as Dexie & {
   photos: EntityTable<Photo, 'id'>
   settings: EntityTable<Settings, 'id'>
   lifts: EntityTable<LiftSession, 'id'>
+  letters: EntityTable<Letter, 'path'>
 }
 
 db.version(1).stores({
@@ -18,6 +19,7 @@ db.version(1).stores({
 })
 
 db.version(2).stores({ lifts: 'id, date, startedAt' })
+db.version(3).stores({ letters: 'path, synced' })
 
 export const DEFAULT_SETTINGS: Settings = { id: 'settings', units: 'oz' }
 

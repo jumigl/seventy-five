@@ -5,6 +5,7 @@ import type { AppData } from '../data'
 import { saveSettings } from '../lib/db'
 import { shareText } from '../lib/logic'
 import { dayMessage, encodeDoodle, encodeMessage, messageUrl, type Stroke } from '../lib/share'
+import { keepLetter } from '../sync'
 
 /** Send a link with an optional note and doodle through the iPhone share sheet (or copy it). */
 export async function sendLink(text: string, url: string, toast: (m: string) => void): Promise<boolean> {
@@ -35,16 +36,17 @@ export function ShareSheet({ open, onClose, data }: { open: boolean; onClose: ()
 
   const send = async () => {
     setBusy(true)
-    const code = await encodeMessage(
-      dayMessage(ctx, todayKey, {
-        from: settings.myName,
-        to: settings.partnerName,
-        note: note.trim() || undefined,
-        doodle: strokes.length ? encodeDoodle(strokes) : undefined,
-      }),
-    )
+    const msg = dayMessage(ctx, todayKey, {
+      from: settings.myName,
+      to: settings.partnerName,
+      note: note.trim() || undefined,
+      doodle: strokes.length ? encodeDoodle(strokes) : undefined,
+    })
+    const code = await encodeMessage(msg)
     setBusy(false)
     if (await sendLink(`${text}\n${teaser}`, messageUrl(code), toast)) {
+      // Only notes and doodles are worth keeping; a bare day update isn't.
+      if (msg.note || msg.doodle) void keepLetter(msg)
       setNote('')
       setStrokes([])
       setDrawing(false)

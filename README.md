@@ -14,6 +14,9 @@ web app (PWA) so it runs full-screen from the iPhone Home Screen without the App
 - **Share my day**: a short text (day, streak, book) plus a link that can carry a private note and a doodle. Opening
   the link shows the sender's day and lets you send back a high-five. Everything rides in the link's `#` fragment,
   which browsers never send to a server.
+- **Notes and doodles archive** (optional): notes, doodles and high-fives you send are saved to a private GitHub
+  repository through the GitHub API (fine-grained token, Contents read/write on that one repo), and either phone can
+  pull everything back. Doodles are also saved as SVG files you can view on github.com. Unsent saves queue and retry.
 - **Progress**: streaks, hit rate per task, totals, per-day charts for water, workout minutes, pages and steps.
 - **Photos** are compressed and stored on the device only, with a before/after comparison slider and
   "Save to Photos" through the share sheet.
@@ -21,7 +24,8 @@ web app (PWA) so it runs full-screen from the iPhone Home Screen without the App
 
 ## Data and privacy
 
-There's no backend and no network calls. Everything lives in IndexedDB on the device. Removing the Home Screen app deletes its data, so export a backup from Settings now and then.
+There's no backend. Everything lives in IndexedDB on the device; the only network calls are to GitHub, and only if you
+set up the notes archive. Removing the Home Screen app deletes its data, so export a backup from Settings now and then.
 
 ## Development
 

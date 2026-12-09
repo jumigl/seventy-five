@@ -53,7 +53,8 @@ interface BackupFile {
 }
 
 export async function exportBackup(includePhotos: boolean): Promise<void> {
-  const settings = await getSettings()
+  // The GitHub token stays on this phone.
+  const { githubToken: _token, ...settings } = await getSettings()
   const photos = includePhotos ? await db.photos.toArray() : []
   const data: BackupFile = {
     app: 'seventy-five',
@@ -83,7 +84,7 @@ export async function importBackup(file: File): Promise<{ days: number; photos: 
     await db.photos.bulkPut(photos)
     await db.lifts.bulkPut(data.lifts ?? [])
     const cur = await getSettings()
-    await db.settings.put({ ...cur, ...data.settings, id: 'settings' })
+    await db.settings.put({ ...cur, ...data.settings, githubToken: cur.githubToken, id: 'settings' })
   })
   return { days: data.days.length, photos: photos.length }
 }
