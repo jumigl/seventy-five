@@ -77,13 +77,20 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
 
       <PunchCard progress={progress} selected={date} onPick={setDate} />
 
-      <Banners data={data} progress={progress} ended={ended} onRestart={onRestart} onNew={onNew} setDate={setDate} />
+      <Banners data={data} progress={progress} ended={ended} date={date} onRestart={onRestart} onNew={onNew} setDate={setDate} />
 
       {isFuture ? (
         <p className="section muted">This day hasn't started yet.</p>
       ) : (
         <>
-          <MissedDayNote c={c} date={date} n={n} state={progress.cells[n - 1]?.state} />
+          <MissedDayNote
+            c={c}
+            date={date}
+            n={n}
+            state={progress.cells[n - 1]?.state}
+            onRestart={onRestart}
+            onToday={date !== todayKey ? () => setDate(todayKey) : undefined}
+          />
           <div className="section share-row" style={{ marginTop: 'var(--s5)' }}>
             <p>
               <strong>
@@ -162,6 +169,7 @@ function Banners({
   data,
   progress,
   ended,
+  date,
   onRestart,
   onNew,
   setDate,
@@ -169,6 +177,7 @@ function Banners({
   data: AppData
   progress: Progress
   ended: boolean
+  date: string
   onRestart: Props['onRestart']
   onNew: Props['onNew']
   setDate: (d: string) => void
@@ -186,6 +195,8 @@ function Banners({
     )
   if (progress.firstMiss) {
     const m = progress.firstMiss
+    // Already looking at the missed day: the note on that day has the choices, so don't repeat them up here.
+    if (date === m.date) return null
     const more = progress.unacked - 1
     return (
       <div className="banner alert">
@@ -232,7 +243,21 @@ function MissActions({ c, date, n }: { c: Challenge; date: string; n: number }) 
 }
 
 /** Shown when viewing a past day that was missed: either the choices, or what was chosen with an undo. */
-function MissedDayNote({ c, date, n, state }: { c: Challenge; date: string; n: number; state?: string }) {
+function MissedDayNote({
+  c,
+  date,
+  n,
+  state,
+  onRestart,
+  onToday,
+}: {
+  c: Challenge
+  date: string
+  n: number
+  state?: string
+  onRestart: Props['onRestart']
+  onToday?: () => void
+}) {
   const toast = useToast()
   if (state === 'excused') {
     const extended = c.misses?.[date]?.extend
@@ -258,8 +283,18 @@ function MissedDayNote({ c, date, n, state }: { c: Challenge; date: string; n: n
   if (state === 'missed')
     return (
       <div className="banner alert">
-        <p>Day {n} was missed. Log anything you did below, or move on.</p>
+        <h2>Day {n} was missed</h2>
+        <p>
+          If you did everything and just didn't log it, check it off below and Day {n} counts as complete.
+          {c.resetOnMiss ? ` Otherwise ${c.name} normally restarts at Day 1, but you can also move on.` : ' Otherwise, move on.'}
+        </p>
         <MissActions c={c} date={date} n={n} />
+        {(c.resetOnMiss || onToday) && (
+          <div className="row">
+            {onToday && <button className="btn ghost" onClick={onToday}>Back to today</button>}
+            {c.resetOnMiss && <button className="btn ghost" onClick={() => onRestart(c, date)}>Restart at Day 1</button>}
+          </div>
+        )}
       </div>
     )
   return null
