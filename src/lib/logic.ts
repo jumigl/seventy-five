@@ -300,11 +300,8 @@ export interface Celebration {
 
 /** What to show when every task for challenge day `n` gets checked off. */
 export function celebration(n: number, length: number): Celebration {
-  const title = `Day ${n}`
-  if (n >= length) return { size: 'finish', emoji: '🏆', title }
-  const fixed: Record<number, string> = { 1: '🚀', 7: '💪', 14: '⚡️', 21: '🧠', 30: '🔥', 50: '⭐️', 60: '💎' }
-  if (length >= 20 && n === Math.floor(length / 2)) return { size: 'milestone', emoji: '⛰️', title }
-  if (length >= 20 && n === length - 7) return { size: 'milestone', emoji: '🏁', title }
-  if (fixed[n]) return { size: 'milestone', emoji: fixed[n], title }
-  return { size: 'day', emoji: '✅', title }
+  const base = { emoji: '🔥', title: `Day ${n}` }
+  if (n >= length) return { ...base, size: 'finish' }
+  const milestone = [1, 7, 14, 21, 30, 50, 60].includes(n) || (length >= 20 && (n === Math.floor(length / 2) || n === length - 7))
+  return { ...base, size: milestone ? 'milestone' : 'day' }
 }
