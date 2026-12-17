@@ -18,6 +18,7 @@ import {
 import type { Challenge, DayLog, TaskDef } from '../lib/types'
 import { Icon, Ring, Toggle, useObjectUrl, useToast } from '../components/ui'
 import { ShareSheet } from './ShareSheet'
+import { Celebrate } from '../components/Celebrate'
 
 interface Props {
   data: AppData
@@ -76,6 +77,13 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
       </p>
 
       <PunchCard progress={progress} selected={date} onPick={setDate} />
+      <Celebrate
+        date={date}
+        n={n}
+        length={c.length}
+        complete={c.tasks.length > 0 && doneCount === c.tasks.length}
+        streak={date === todayKey ? progress.streak : undefined}
+      />
 
       <Banners data={data} progress={progress} ended={ended} date={date} onRestart={onRestart} onNew={onNew} setDate={setDate} />
 

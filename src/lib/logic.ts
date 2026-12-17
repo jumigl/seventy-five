@@ -291,3 +291,27 @@ export function shareText(ctx: Ctx, todayKey: string): string {
     .filter(Boolean)
     .join('\n')
 }
+
+export interface Celebration {
+  size: 'day' | 'milestone' | 'finish'
+  emoji: string
+  title: string
+}
+
+/** What to show when every task for challenge day `n` gets checked off. */
+export function celebration(n: number, length: number): Celebration {
+  if (n >= length) return { size: 'finish', emoji: '🏆', title: `You finished all ${length} days.` }
+  const fixed: Record<number, [string, string]> = {
+    1: ['🚀', 'Day 1 done. Here we go.'],
+    7: ['💪', 'One week down.'],
+    14: ['⚡️', 'Two weeks down.'],
+    21: ['🧠', "Three weeks. That's a habit now."],
+    30: ['🔥', '30 days.'],
+    50: ['⭐️', '50 days.'],
+    60: ['💎', '60 days.'],
+  }
+  if (length >= 20 && n === Math.floor(length / 2)) return { size: 'milestone', emoji: '⛰️', title: `Halfway. Day ${n} of ${length}.` }
+  if (length >= 20 && n === length - 7) return { size: 'milestone', emoji: '🏁', title: 'Final week starts tomorrow.' }
+  if (fixed[n]) return { size: 'milestone', emoji: fixed[n][0], title: fixed[n][1] }
+  return { size: 'day', emoji: '✅', title: `Day ${n} done.` }
+}

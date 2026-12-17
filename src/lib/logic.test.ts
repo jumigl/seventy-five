@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, diffDays } from './dates'
-import { acknowledgeMiss, challengeProgress, challengeStats, emptyDay, shareText, unacknowledgeMiss, recoveryLeft, taskStatus, workoutSlots, type Ctx } from './logic'
+import { acknowledgeMiss, celebration, challengeProgress, challengeStats, emptyDay, shareText, unacknowledgeMiss, recoveryLeft, taskStatus, workoutSlots, type Ctx } from './logic'
 import { GALLON_ML, presetFor } from './presets'
 import type { Challenge, DayLog, Tier } from './types'
 
@@ -186,5 +186,19 @@ describe('share text', () => {
 
   it('leaves out a zero streak and a missing book', () => {
     expect(shareText(ctxOf(challenge('hard'), []), addDays(START, 1))).toBe('Day 2 of 75')
+  })
+})
+
+describe('celebration', () => {
+  it('picks a small one for normal days, bigger for milestones, biggest for the last day', () => {
+    expect(celebration(12, 75).size).toBe('day')
+    expect(celebration(7, 75).size).toBe('milestone')
+    expect(celebration(37, 75).title).toMatch(/Halfway/)
+    expect(celebration(68, 75).title).toMatch(/Final week/)
+    expect(celebration(75, 75).size).toBe('finish')
+    // A day added after a miss pushes the finish back.
+    expect(celebration(75, 76).size).toBe('day')
+    // Short challenges finish without a stray milestone first.
+    expect(celebration(30, 30).size).toBe('finish')
   })
 })
