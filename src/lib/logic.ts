@@ -300,18 +300,11 @@ export interface Celebration {
 
 /** What to show when every task for challenge day `n` gets checked off. */
 export function celebration(n: number, length: number): Celebration {
-  if (n >= length) return { size: 'finish', emoji: '🏆', title: `You finished all ${length} days.` }
-  const fixed: Record<number, [string, string]> = {
-    1: ['🚀', 'Day 1 done. Here we go.'],
-    7: ['💪', 'One week down.'],
-    14: ['⚡️', 'Two weeks down.'],
-    21: ['🧠', "Three weeks. That's a habit now."],
-    30: ['🔥', '30 days.'],
-    50: ['⭐️', '50 days.'],
-    60: ['💎', '60 days.'],
-  }
-  if (length >= 20 && n === Math.floor(length / 2)) return { size: 'milestone', emoji: '⛰️', title: `Halfway. Day ${n} of ${length}.` }
-  if (length >= 20 && n === length - 7) return { size: 'milestone', emoji: '🏁', title: 'Final week starts tomorrow.' }
-  if (fixed[n]) return { size: 'milestone', emoji: fixed[n][0], title: fixed[n][1] }
-  return { size: 'day', emoji: '✅', title: `Day ${n} done.` }
+  const title = `Day ${n}`
+  if (n >= length) return { size: 'finish', emoji: '🏆', title }
+  const fixed: Record<number, string> = { 1: '🚀', 7: '💪', 14: '⚡️', 21: '🧠', 30: '🔥', 50: '⭐️', 60: '💎' }
+  if (length >= 20 && n === Math.floor(length / 2)) return { size: 'milestone', emoji: '⛰️', title }
+  if (length >= 20 && n === length - 7) return { size: 'milestone', emoji: '🏁', title }
+  if (fixed[n]) return { size: 'milestone', emoji: fixed[n], title }
+  return { size: 'day', emoji: '✅', title }
 }

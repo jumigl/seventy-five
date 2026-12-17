@@ -13,17 +13,17 @@ const seen = new Set<string>()
  * Watches the day being viewed and throws confetti the moment its last task is checked off.
  * Opening a day that's already complete doesn't count, only the change from not done to done.
  */
-export function Celebrate({ date, n, length, complete, streak }: { date: string; n: number; length: number; complete: boolean; streak?: number }) {
+export function Celebrate({ date, n, length, complete }: { date: string; n: number; length: number; complete: boolean }) {
   const prev = useRef({ date, complete })
-  const [show, setShow] = useState<(Celebration & { key: number; streak?: number }) | null>(null)
+  const [show, setShow] = useState<(Celebration & { key: number }) | null>(null)
 
   useEffect(() => {
     const was = prev.current
     prev.current = { date, complete }
     if (was.date !== date || was.complete || !complete || seen.has(date)) return
     seen.add(date)
-    setShow({ ...celebration(n, length), key: Date.now(), streak })
-  }, [date, complete, n, length, streak])
+    setShow({ ...celebration(n, length), key: Date.now() })
+  }, [date, complete, n, length])
 
   useEffect(() => {
     if (!show || !STAY[show.size]) return
@@ -32,10 +32,10 @@ export function Celebrate({ date, n, length, complete, streak }: { date: string;
   }, [show])
 
   if (!show) return null
-  return <Party key={show.key} c={show} streak={show.streak} onClose={() => setShow(null)} />
+  return <Party key={show.key} c={show} onClose={() => setShow(null)} />
 }
 
-function Party({ c, streak, onClose }: { c: Celebration; streak?: number; onClose: () => void }) {
+function Party({ c, onClose }: { c: Celebration; onClose: () => void }) {
   const [pieces] = useState(() =>
     Array.from({ length: PIECES[c.size] }, (_, i) => ({
       e: EMOJI[c.size][i % EMOJI[c.size].length],
@@ -45,7 +45,6 @@ function Party({ c, streak, onClose }: { c: Celebration; streak?: number; onClos
       size: c.size === 'day' ? 20 : 22 + Math.random() * 14,
     })),
   )
-  const big = c.size !== 'day'
   return (
     <div className={`party ${c.size}`} onClick={onClose} role="status">
       <div className="confetti" aria-hidden="true">
@@ -58,8 +57,6 @@ function Party({ c, streak, onClose }: { c: Celebration; streak?: number; onClos
       <div className="party-card">
         <div className="party-emoji" aria-hidden="true">{c.emoji}</div>
         <p className="party-title">{c.title}</p>
-        {streak && streak > 1 && <p className="party-sub">🔥 {streak}-day streak</p>}
-        {big && <p className="party-tap">Tap to close</p>}
       </div>
     </div>
   )

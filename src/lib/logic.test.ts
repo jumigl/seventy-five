@@ -193,8 +193,9 @@ describe('celebration', () => {
   it('picks a small one for normal days, bigger for milestones, biggest for the last day', () => {
     expect(celebration(12, 75).size).toBe('day')
     expect(celebration(7, 75).size).toBe('milestone')
-    expect(celebration(37, 75).title).toMatch(/Halfway/)
-    expect(celebration(68, 75).title).toMatch(/Final week/)
+    expect(celebration(37, 75).size).toBe('milestone')
+    expect(celebration(68, 75).size).toBe('milestone')
+    expect(celebration(21, 75).title).toBe('Day 21')
     expect(celebration(75, 75).size).toBe('finish')
     // A day added after a miss pushes the finish back.
     expect(celebration(75, 76).size).toBe('day')

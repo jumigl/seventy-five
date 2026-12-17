@@ -82,7 +82,6 @@ export function Today({ data, date, setDate, onRestart, onNew }: Props) {
         n={n}
         length={c.length}
         complete={c.tasks.length > 0 && doneCount === c.tasks.length}
-        streak={date === todayKey ? progress.streak : undefined}
       />
 
       <Banners data={data} progress={progress} ended={ended} date={date} onRestart={onRestart} onNew={onNew} setDate={setDate} />

@@ -1155,15 +1155,6 @@ dialog.sheet {
 .party.finish .party-title {
   font-size: 36px;
 }
-.party-sub {
-  margin: var(--s1) 0 0;
-  color: var(--ink-2);
-}
-.party-tap {
-  margin: var(--s3) 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
 .party.day {
   animation: fade-out 0.4s 2s ease both;
 }
